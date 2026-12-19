@@ -68,7 +68,16 @@
           "eos_pebble_remove",
           "desk_release"
         ]
+      },
+      {
+        "server": "Claude Code Remote",
+        "tools": [
+          "list_triggers",
+          "fire_trigger"
+        ]
       }
     ]
-  }
+  },
+  "dictation": {},
+  "tts": {}
 }

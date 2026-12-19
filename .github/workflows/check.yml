@@ -28,4 +28,4 @@ jobs:
         run: |
           pip install playwright==1.* && python3 -m playwright install --with-deps chromium
           python3 tests/mktest.py
-          for t in mail_test desk_test tr_test arr_test boot_test; do python3 tests/$t.py | tee /tmp/$t.log; grep -q "ERRORS: \[\]" /tmp/$t.log; done
+          for t in talk_test mail_test desk_test tr_test arr_test boot_test; do python3 tests/$t.py | tee /tmp/$t.log; grep -q "ERRORS: \[\]" /tmp/$t.log; done

@@ -89,7 +89,7 @@ def r(a,b,n=1):
 # ---- one file for everyone: settings come from each desk's storage ----
 VERSION=open(R+'VERSION').read().strip()
 assert h.count('  /* installed as an app')==1
-h=h.replace('  /* installed as an app', open(S+'update.js').read()+'  /* installed as an app',1)
+h=h.replace('  /* installed as an app', open(S+'talk.js').read()+open(S+'update.js').read()+'  /* installed as an app',1)
 r('<script>\n(function(){\n  var ACTS = [["all","All"]','<script>\nfunction deskMain(){\n(function(){\n  var ACTS = [["all","All"]')
 tail='})();\n</script>\n</body>\n</html>\n'
 assert h.endswith(tail)
@@ -104,7 +104,9 @@ caps={"db":{"rules":[{"path":"","read":"admin","write":"admin"}]},"desktop":{},"
  {"server":"Gmail","tools":["search_threads","get_thread","label_thread","unlabel_thread","send_message","create_draft"]},
  {"server":"Google Calendar","tools":["list_events","list_calendars"]},
  {"server":"Google Sheets","tools":["get_values"]},
- {"server":"YOUR TO DO CONNECTOR","tools":["todo_lists","todo_add","todo_edit","todo_set_done","todo_stage","todo_step_add","todo_step_edit","todo_step_remove","todo_wait","todo_play","eos_rocks","eos_rock_add","eos_rock_edit","eos_pebble_add","eos_pebble_edit","eos_pebble_remove","desk_release"]}]}}
+ {"server":"YOUR TO DO CONNECTOR","tools":["todo_lists","todo_add","todo_edit","todo_set_done","todo_stage","todo_step_add","todo_step_edit","todo_step_remove","todo_wait","todo_play","eos_rocks","eos_rock_add","eos_rock_edit","eos_pebble_add","eos_pebble_edit","eos_pebble_remove","desk_release"]},
+ {"server":"Claude Code Remote","tools":["list_triggers","fire_trigger"]}]}}
+caps["dictation"]={}; caps["tts"]={}
 open(R+'dist/capabilities.json','w').write(json.dumps(caps,indent=2)+'\n')
 open(R+'dist/SHA256SUMS','w').write(''.join(hashlib.sha256(open(R+'dist/'+f,'rb').read()).hexdigest()+'  '+f+'\n' for f in ['index.html','capabilities.json']))
 print('built',VERSION,len(h))
