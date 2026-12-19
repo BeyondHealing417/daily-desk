@@ -1,0 +1,218 @@
+<body>
+<div class="wall" aria-hidden="true"></div>
+<div class="app">
+  <header class="bar">
+    <div class="bar-title"><b>Daily Desk</b><span id="stamp">Loading your desk</span><span id="live"></span></div>
+    <div class="bar-tools">
+      <button class="icon-btn" id="refresh" type="button" hidden title="Read everything again now" aria-label="Read everything again now"></button>
+      <button class="ksearch" id="kopen" type="button" aria-label="Search or jump, Command K"><span class="ks-i"></span><span>Search or jump</span><kbd id="kkey">⌘K</kbd></button>
+    </div>
+  </header>
+
+  <nav class="rail" id="rail" aria-label="Pages"></nav>
+
+  <main class="main" id="scroller">
+
+    <section class="page" id="pg-overview" data-page="overview">
+      <div class="hero" id="sec-top">
+        <div><h1 id="hello">Your desk</h1><p id="hello-sub">Loading your desk</p></div>
+        <div class="hero-side">
+          <div class="health" id="health" aria-label="What the desk is reading and when it last read it"></div>
+          <a class="cta" id="cta" aria-disabled="true"><span class="plane"></span><span class="cta-a" id="cta-a">Loading</span><span class="cta-b" id="cta-b">Loading</span></a>
+        </div>
+      </div>
+      <div class="note" id="note" hidden></div>
+
+      <div class="tiles" id="tiles">
+        <button class="tile" id="t-open" type="button" data-go="sec-waiting"><b>0</b><span>waiting on you</span></button>
+        <button class="tile" id="t-old" type="button" data-go="sec-waiting"><b>0</b><span>days, longest wait</span></button>
+        <button class="tile" id="t-draft" type="button" data-go="sec-waiting"><b>0</b><span>drafts ready to send</span></button>
+        <button class="tile" id="t-due" type="button" data-go="pg-calendar"><b>0</b><span>dates in the next 7 days</span></button>
+      </div>
+
+      <div class="duo">
+        <section class="pane compose" id="compose">
+          <header><h2>New email</h2><div class="seg sm" id="cm-from" role="group" aria-label="Send from"></div></header>
+          <div class="cm-row"><label for="cm-to-in">To</label>
+            <div class="cm-people" id="cm-to"><input id="cm-to-in" type="text" autocomplete="off" spellcheck="false" placeholder="Start typing a name" aria-label="To" aria-autocomplete="list" aria-controls="cm-sug"></div>
+            <button class="cm-cc-b" id="cm-cc-b" type="button">Cc</button>
+          </div>
+          <div class="cm-row" id="cm-cc-row" hidden><label for="cm-cc-in">Cc</label>
+            <div class="cm-people" id="cm-cc"><input id="cm-cc-in" type="text" autocomplete="off" spellcheck="false" aria-label="Cc" aria-autocomplete="list" aria-controls="cm-sug"></div>
+          </div>
+          <div class="cm-sug" id="cm-sug" role="listbox" hidden></div>
+          <div class="cm-row"><label for="cm-sub">Subject</label><input id="cm-sub" type="text" maxlength="250" aria-label="Subject"></div>
+          <textarea id="cm-body" rows="9" placeholder="Write your message" aria-label="Message"></textarea>
+          <footer>
+            <span class="fine" id="cm-status"></span>
+            <button class="btn" id="cm-clear" type="button">Discard</button>
+            <button class="btn line" id="cm-draft" type="button">Save as draft</button>
+            <button class="btn main" id="cm-send" type="button"><span class="plane"></span>Send</button>
+          </footer>
+        </section>
+
+        <section class="pane dayp" id="daytile">
+          <div class="clock" id="clock" aria-hidden="true"><span class="ck-hm" id="ck-hm"></span><span class="ck-s" id="ck-s"></span><span class="ck-ap" id="ck-ap"></span></div>
+          <p class="day-left" id="day-left"></p>
+          <div class="daybar" id="daybar" role="progressbar" aria-label="How much of the workday has passed" aria-valuemin="0" aria-valuemax="100"><i id="daybar-fill"></i><span id="daybar-busy"></span><em id="daybar-now"></em><div class="daytip" id="daytip" role="tooltip" hidden></div></div>
+          <div class="daybar-ends"><span id="day-start"></span><span id="day-end"></span></div>
+          <ul class="dayev" id="dayev"></ul>
+          <div class="daystats">
+            <div><b id="ds-done">0</b><span>done today</span></div>
+            <div><b id="ds-focus">0/3</b><span>focus picks</span></div>
+            <div><b id="ds-blocks">0</b><span>focus blocks</span></div>
+          </div>
+          <p class="day-can" id="day-can"></p>
+          <div class="blk" id="blk"></div>
+        </section>
+      </div>
+
+      <section class="pane todo" id="mstodo">
+        <header>
+          <div><h2 id="todo-h">To-dos</h2><p class="fine" id="todo-sub"></p></div>
+          <div class="ring" id="todo-ring" aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/><circle class="ring-v" cx="18" cy="18" r="15"/></svg><b id="todo-ring-n"></b></div>
+        </header>
+        <div class="trbox" id="tr-box" hidden></div>
+        <datalist id="tr-people"></datalist>
+        <div class="seg sm" id="todo-tabs" role="tablist" aria-label="Lists"></div>
+        <form class="tadd" id="todo-f" hidden>
+          <input id="todo-in" type="text" maxlength="200" placeholder="Add a to-do" aria-label="New to-do">
+          <input id="todo-due" type="date" required aria-label="Due date">
+          <select id="todo-list" aria-label="List" hidden></select>
+          <button type="submit" id="todo-add" aria-label="Add to-do">Add</button>
+        </form>
+        <div id="todo-body"></div>
+        <p class="fine" id="todo-fresh"></p>
+        <a class="btn line" id="todo-eos" href="https://eos.connectbeyondhealing.com/#/eos/todos" target="_blank" rel="noopener" hidden>Open To-Dos on the EOS dashboard</a>
+      </section>
+
+      <section class="pane" id="fresh-wrap" hidden>
+        <header><h2 id="fresh-h">New mail</h2></header>
+        <div class="sub" id="fresh-sub" style="margin:-4px 0 10px"></div>
+        <div class="list" id="fresh"></div>
+      </section>
+    </section>
+
+    <section class="page" id="pg-mail" data-page="mail" hidden>
+      <div class="phead"><h1>Waiting on you</h1><p>Every thread where someone is waiting for a reply, a decision or a time from you.</p></div>
+      <section class="pane" id="sec-waiting">
+        <div class="seg" id="acts" role="group" aria-label="Filter by what is needed"></div>
+        <div class="chips" id="people" role="group" aria-label="Filter by person"></div>
+        <div class="list" id="list"></div>
+      </section>
+      <details class="acc" id="cleared-wrap" hidden><summary id="cleared-sum">Cleared</summary><div class="acc-b"><div class="list" id="cleared"></div></div></details>
+    </section>
+
+    <section class="page" id="pg-focus" data-page="focus" hidden>
+      <div class="phead"><h1>Focus</h1><p>Three things you are choosing today, before anyone else's asks. Pick them here, or with the target button anywhere on the desk.</p></div>
+      <div class="duo">
+        <section class="pane fx" id="today">
+          <header>
+            <div><h2 id="fx-head">Today</h2><p class="fine" id="fx-sub"></p></div>
+            <div class="ring lg" id="fx-ring" aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/><circle class="ring-v" cx="18" cy="18" r="15"/></svg><b id="fx-ring-n"></b></div>
+          </header>
+          <ol class="slots" id="today-l"></ol>
+          <form class="fadd" id="today-f"><input id="today-in" type="text" maxlength="140" placeholder="Type something of your own" aria-label="Add a choice for today"><button type="submit">Add</button></form>
+        </section>
+        <section class="pane" id="fx-sug-pane">
+          <header><div><h2>Worth considering</h2><p class="fine">Overdue, due today, or waiting longest.</p></div></header>
+          <ul class="sugs" id="fx-sug"></ul>
+        </section>
+      </div>
+      <section class="pane keep" id="protect">
+        <header><div><h2>Protecting time for</h2><p class="fine">The work you care about that nobody is chasing you for. The desk never turns these into cards.</p></div></header>
+        <ul class="prot" id="protect-l"></ul>
+        <form class="fadd" id="protect-f"><input id="protect-in" type="text" maxlength="140" placeholder="Add something to protect" aria-label="Add something to protect time for"><button type="submit">Add</button></form>
+      </section>
+    </section>
+
+    <section class="page" id="pg-calendar" data-page="calendar" hidden>
+      <div class="phead"><h1>Calendar</h1><p>Dated commitments from your mail and the content calendar, together or one at a time.</p></div>
+      <div class="duo">
+        <section class="pane calp" id="dates-pane">
+          <header>
+            <div><h2 id="cal-title"></h2><p class="fine" id="cal-sub"></p></div>
+            <div class="cal-tools"><div class="filt" id="cal-filt" role="group" aria-label="What to show"></div>
+              <button class="btn line" id="cal-today" type="button">Today</button>
+              <button class="icon-btn still" id="cal-prev" type="button" aria-label="Previous month"></button>
+              <button class="icon-btn still" id="cal-next" type="button" aria-label="Next month"></button></div>
+          </header>
+          <div class="cal-dow" id="cal-dow" aria-hidden="true"></div>
+          <div class="cal-grid" id="cal-grid"></div>
+        </section>
+        <section class="pane" id="cal-side">
+          <header><div><h2 id="cal-day"></h2><p class="fine" id="cal-day-sub"></p></div></header>
+          <ul class="agenda" id="cal-agenda"></ul>
+        </section>
+      </div>
+      <section class="pane" id="fyi-pane"><header><h2>Good to know</h2></header><ul class="lines" id="fyi-l"></ul></section>
+      <div hidden><ul id="dates-l"></ul><ul id="cal-l"></ul><a id="cal-link"></a></div>
+    </section>
+
+    <section class="page" id="pg-eos" data-page="eos" hidden>
+      <div class="phead"><h1>EOS</h1><p>Your rocks and their pebbles, the team's rocks, and what is waiting for the next meeting.</p></div>
+      <div class="duo">
+        <div class="stack">
+          <section class="pane eosp">
+            <header><div><h2 id="eos-mine-h">Your rocks</h2><p class="sub" id="eos-state"></p></div><div class="seg sm" id="eos-q" role="group" aria-label="Quarter"></div></header>
+            <div id="eos-mine"></div>
+            <div id="eos-new" class="eos-new" hidden></div>
+          </section>
+          <section class="pane eosp" id="eos-team-wrap" hidden>
+            <header><div><h2>The team's rocks</h2><p class="sub">Open one to see its pebbles. Only the owner's desk changes them.</p></div></header>
+            <div id="eos-team"></div>
+          </section>
+        </div>
+        <section class="pane">
+          <header><div><h2>Interest List</h2><p class="sub" id="int-sub"></p></div></header>
+          <form class="fadd" id="int-f" hidden><input id="int-in" type="text" maxlength="255" placeholder="A topic for the next meeting" aria-label="Add a topic to the Interest List"><button class="btn" id="int-add" type="submit">Add</button></form>
+          <ul class="ints" id="int-l"></ul>
+        </section>
+      </div>
+      <div hidden><ul id="eos-l"></ul><p id="eos-fresh"></p><a id="eos-link"></a></div>
+    </section>
+
+    <section class="page" id="pg-infra" data-page="infra" hidden>
+      <div class="phead"><h1>Infrastructure</h1><p>The last check of the infrastructure map.</p></div>
+      <section class="pane" id="acc-infra"><ul class="lines" id="infra-l"></ul><a class="acc-link" id="infra-link" hidden>Open map</a></section>
+    </section>
+
+    <section class="page" id="pg-settings" data-page="settings" hidden>
+      <div class="phead"><h1>Settings</h1><p>Saved on this device.</p></div>
+      <div class="duo even">
+        <section class="pane">
+          <header><h2>Appearance</h2></header>
+          <div class="set-row"><div><b>Accent</b><small>Buttons, toggles and highlights</small></div><div class="swatches" id="set-accent"></div></div>
+          <div class="set-row"><div><b>Glass</b><small>How much shows through from behind</small></div><div class="seg sm" id="set-tint" role="group" aria-label="Glass"></div></div>
+          <div class="set-row"><div><b>Blur</b><small id="set-blur-n"></small></div><input class="slider" id="set-blur" type="range" min="0" max="40" step="2" aria-label="Blur strength"></div>
+          <div class="set-row"><div><b>Workday</b><small>Used by the clock tile on Overview</small></div><div class="set-day"><input id="set-day-a" type="time" aria-label="Workday starts"><span>to</span><input id="set-day-b" type="time" aria-label="Workday ends"></div></div>
+          <div class="set-row col"><div><b>Calendars</b><small>Which Google calendars count as your time on the clock tile. Outlook is always counted.</small></div><ul class="set-cals" id="set-cals"></ul></div>
+          <div class="set-row"><div><b>Layout</b><small>Press and hold any tile to rearrange a page</small></div><button class="btn ghost" id="set-layout" type="button">Reset layout</button></div>
+          <div class="set-row"><div><b>Reduce motion</b><small>Turns off entrance and count-up animation</small></div><button class="toggle" id="set-motion" type="button" role="switch" aria-label="Reduce motion"><i></i></button></div>
+        </section>
+        <section class="pane">
+          <header><h2>Pages</h2></header>
+          <p class="fine" style="margin:-4px 0 8px">Choose what shows in the left bar, and in what order. Hidden pages stay reachable from search.</p>
+          <ul class="set-pages" id="set-pages"></ul>
+        </section>
+      </div>
+      <section class="pane">
+        <header><h2>Signatures</h2></header>
+        <p class="fine" style="margin:-4px 0 10px">Added to the end of mail you send from the desk. Leave one empty to add nothing.</p>
+        <div class="duo even">
+          <label class="set-sig"><span id="set-sig-c-l">Center</span><textarea id="set-sig-c" rows="4" aria-label="Center signature"></textarea></label>
+          <label class="set-sig"><span id="set-sig-i-l">Institute</span><textarea id="set-sig-i" rows="4" aria-label="Institute signature"></textarea></label>
+        </div>
+      </section>
+    </section>
+
+  </main>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<div class="upd" id="upd" role="status" hidden></div>
+
+<dialog id="palette" aria-label="Search and quick actions">
+  <div class="pk-top"><span class="ks-i"></span><input id="pk-in" type="text" placeholder="Type a command or search" autocomplete="off" aria-label="Type a command or search"><kbd>esc</kbd></div>
+  <div class="pk-list" id="pk-list"></div>
+</dialog>

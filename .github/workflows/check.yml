@@ -1,0 +1,31 @@
+name: check
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Rebuild dist and compare
+        run: |
+          python3 build/make.py
+          git diff --exit-code dist/ || (echo "dist/ is out of date: run python3 build/make.py and commit it" && exit 1)
+      - name: Scripts parse
+        run: |
+          node -e 'const h=require("fs").readFileSync("dist/index.html","utf8");let bad=0;[...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].forEach((m,i)=>{try{new Function(m[1])}catch(e){console.log("script",i,e.message);bad=1}});process.exit(bad)'
+      - name: Version and changelog agree
+        run: |
+          v=$(cat VERSION); grep -q "^## $v " CHANGELOG.md || (echo "CHANGELOG.md has no section for $v" && exit 1)
+          grep -q "var DESK_VERSION = \"$v\"" dist/index.html
+      - name: Browser tests
+        run: |
+          pip install playwright==1.* && python3 -m playwright install --with-deps chromium
+          python3 tests/mktest.py
+          for t in desk_test tr_test arr_test boot_test; do python3 tests/$t.py | tee /tmp/$t.log; grep -q "ERRORS: \[\]" /tmp/$t.log; done

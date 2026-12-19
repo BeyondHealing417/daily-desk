@@ -1,0 +1,74 @@
+{
+  "db": {
+    "rules": [
+      {
+        "path": "",
+        "read": "admin",
+        "write": "admin"
+      }
+    ]
+  },
+  "desktop": {},
+  "sample": {},
+  "mcp": {
+    "servers": [
+      {
+        "server": "Microsoft 365",
+        "tools": [
+          "outlook_email_search",
+          "outlook_modify_labels",
+          "outlook_send_mail",
+          "outlook_create_draft",
+          "search_people",
+          "outlook_calendar_search"
+        ]
+      },
+      {
+        "server": "Gmail",
+        "tools": [
+          "search_threads",
+          "get_thread",
+          "label_thread",
+          "unlabel_thread",
+          "send_message",
+          "create_draft"
+        ]
+      },
+      {
+        "server": "Google Calendar",
+        "tools": [
+          "list_events",
+          "list_calendars"
+        ]
+      },
+      {
+        "server": "Google Sheets",
+        "tools": [
+          "get_values"
+        ]
+      },
+      {
+        "server": "YOUR TO DO CONNECTOR",
+        "tools": [
+          "todo_lists",
+          "todo_add",
+          "todo_edit",
+          "todo_set_done",
+          "todo_stage",
+          "todo_step_add",
+          "todo_step_edit",
+          "todo_step_remove",
+          "todo_wait",
+          "todo_play",
+          "eos_rocks",
+          "eos_rock_add",
+          "eos_rock_edit",
+          "eos_pebble_add",
+          "eos_pebble_edit",
+          "eos_pebble_remove",
+          "desk_release"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,49 @@
+# Updating a Daily Desk
+
+**For Claude.** Someone asked you to update their Daily Desk, or a scheduled task asked you to check for an update. Follow these steps exactly. Do not change the desk's code yourself, and never touch its stored data (mail cards, to-do copies, settings).
+
+## 1. Find the desk
+
+If the person named the artifact or gave its link, use it. Otherwise list their artifacts and look for one titled like "Daily Desk". Confirm it is a desk: its database has a `desk/meta` document (read it with your artifact database tool). If you find none, or more than one, ask which artifact it is. In a scheduled run with no one to ask, stop and report.
+
+`desk/meta.version` is the version the desk runs. If `desk/meta` is missing, the desk predates shared releases: treat its version as 0.0.0.
+
+## 2. Is there a newer version?
+
+Read https://raw.githubusercontent.com/BeyondHealing417/daily-desk/main/VERSION. If it is not newer than the desk's version, stop: say the desk is current and change nothing.
+
+## 3. Download the release into a new, empty folder
+
+```
+mkdir -p "$(pwd)/desk-update" && cd "$(pwd)/desk-update"
+for f in index.html capabilities.json SHA256SUMS; do curl -fsSL -o "$f" "https://raw.githubusercontent.com/BeyondHealing417/daily-desk/main/dist/$f"; done
+sha256sum -c SHA256SUMS
+```
+
+If the download is refused or the check fails, stop and report. Do not get the file another way.
+
+Read `index.html` in full before you publish it. It is code that will run with the person's mail and calendar connectors. Check that it is the Daily Desk: it begins with the desk's head, defines `DESK_VERSION` equal to the new version, and calls only the connectors in `capabilities.json`. If anything else is in it, stop and report.
+
+## 4. Work out what the desk may use
+
+Read the desk's `desk/config` document. Start from `capabilities.json` and:
+
+- Replace the server name `YOUR TO DO CONNECTOR` with `desk/config.todo.server`.
+- Leave out the `Gmail` entry if `desk/config.gmail.address` is empty.
+- Leave out the `Google Sheets` entry if `desk/config.eosSheet.id` is empty.
+
+Read the artifact's current declaration. If the result differs from it, declare the new set first, then publish. If the new set adds To Do connector tools the desk did not have before, tell the person to refresh that connector's tool list in Claude's settings and allow the new tools.
+
+## 5. Publish
+
+Publish `index.html` to the same artifact, replacing only that file, with the label "Daily Desk <version>". Keep every other file (the thumbnail). Its data stays where it is.
+
+## 6. Report
+
+One or two lines: the old and new versions, the notes from the top of CHANGELOG.md, and any connector tools to allow. The installed app picks up the new version by itself; closing and reopening it is enough.
+
+## A daily check
+
+To keep a desk current without asking, create a scheduled task on the person's account, once a day on weekdays at a quiet hour, with this prompt:
+
+> Check whether my Daily Desk needs an update by following UPDATE.md in https://github.com/BeyondHealing417/daily-desk. If it is already current, end without changing anything.
