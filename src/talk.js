@@ -117,7 +117,7 @@
     });
   }
   function doDispatch(a){
-    var r = { id: runId(), project: a.worker.project, worker: a.worker.id, title: String(a.title || "").slice(0, 80), brief: String(a.brief || "").slice(0, 1500), status: "queued",
+    var r = { id: runId(), project: a.worker.project, worker: a.worker.id, title: String(a.title || "").slice(0, 80), brief: String(a.brief || "").slice(0, 3000), status: "queued",
               sentAt: new Date().toISOString(), startedAt: "", doneAt: "", summary: "", note: "", link: "", cleared: false };
     var ahead = talk.runs.some(function(x){ return x.project === r.project && !x.cleared && (runActive(x) || x.status === "queued"); });
     if (!ahead) return fireRun(r);
@@ -255,7 +255,7 @@
   function talkRuns(docs){
     talk.runs = (docs || []).filter(function(d){ return d && /^r[a-z0-9]{6,20}$/.test(d.id) && typeof d.project === "string"; }).map(function(d){
       return { id: d.id, project: String(d.project).slice(0, 80), worker: String(d.worker || ""), title: String(d.title || "").slice(0, 80), brief: String(d.brief || ""),
-               status: ["queued", "sending", "sent", "working", "done", "blocked", "failed"].indexOf(d.status) > -1 ? d.status : "sent", sentAt: String(d.sentAt || ""),
+               status: ["queued", "sending", "sent", "working", "done", "review", "blocked", "failed"].indexOf(d.status) > -1 ? d.status : "sent", sentAt: String(d.sentAt || ""),
                startedAt: String(d.startedAt || ""), doneAt: String(d.doneAt || ""),
                summary: String(d.summary || "").slice(0, 400), note: String(d.note || "").slice(0, 200), link: String(d.link || ""), cleared: d.cleared === true };
     });

@@ -695,3 +695,16 @@ dialog#palette{ border-radius:20px;background:var(--pop);border-color:var(--edge
 .qform{ display:grid;gap:8px;margin-top:10px } .qform-r{ display:flex;gap:8px;align-items:center } .qform-r.end{ justify-content:flex-end }
 .qform-r select{ flex:none;max-width:45% } .qform-r input{ flex:1;min-width:0 } .qform textarea{ width:100%;line-height:1.45 }
 .qform small.warn{ flex:1;color:#ecd49f;font-size:12.5px }
+
+/* the email, read on its card */
+.card-mail{ display:grid;gap:6px }
+.mail-tg{ display:inline-flex;align-items:center;gap:7px;justify-self:start;padding:3px 8px 3px 2px;border:0;border-radius:8px;background:transparent;color:var(--accent-2);font-size:12.5px }
+.mail-tg:hover{ background:var(--g-tile) } .mail-tg svg.i{ width:12px;height:12px;transition:transform .3s var(--ease) } .mail-tg[aria-expanded=true] svg.i{ transform:rotate(90deg) }
+.mail-body pre{ margin:0;padding:12px 14px;border-radius:12px;background:rgba(0,0,0,.2);font:400 13.5px/1.55 var(--body);white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto;color:var(--ink) }
+/* queue: every row can be acted on where it shows */
+.qhead-b{ display:flex;gap:8px } .qtile{ cursor:default }
+.qctx{ display:flex;gap:8px;align-items:flex-end;margin-top:6px } .qctx textarea{ flex:1;min-width:0;line-height:1.45;font-size:13.5px } .qctx .btn{ flex:none }
+.qbrief small.warn{ color:#ecd49f;font-size:12.5px }
+.qmore{ justify-self:start }
+.qclosed > summary{ cursor:pointer;font-family:var(--display);font-weight:600;font-size:14px;color:var(--muted);margin-bottom:8px }
+.qtile-form{ padding:12px 14px;border-radius:14px;background:var(--g-inset) } .qtile-form .qform{ margin-top:0 }

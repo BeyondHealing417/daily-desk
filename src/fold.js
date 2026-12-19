@@ -24,12 +24,45 @@
       b.setAttribute("aria-expanded", f ? "false" : "true");
       b.setAttribute("aria-label", (f ? "Show" : "Hide") + " details for " + who);
     }
-    b.addEventListener("click", function(){ fold.map[it.id] = !isFolded(it); foldSave(); paint(); renderChips(); });
+    b.addEventListener("click", function(){
+      fold.map[it.id] = !isFolded(it); foldSave(); paint(); renderChips();
+      if (!isFolded(it) && c.__read) c.__read(true);   /* opening a card by hand brings the email with it */
+    });
     r1.insertBefore(b, r1.firstChild);
     if (it.pin === true) r1.appendChild(el("span", "tag pin", "Pinned"));
     var due = parseDay(it.due);
     if (due) r1.appendChild(el("span", "due fold-due", "Due " + shortDay(due)));
     paint();
+    cardRead(c, it);
+  }
+  /* read the whole email on the card, without leaving the desk. Private and sensitive mail is never
+     fetched here: the reader runs the same privacy check as the rest of the desk and refuses what fails it.
+     The text is held only while the desk is open; nothing is saved. */
+  var mailUi = { open: {}, text: {}, why: {}, busy: {} };
+  function cardRead(c, it){
+    if (it.masked || it.sensitive || !live.mcp || typeof cardMail !== "function") return;
+    var f = cardMail(it); if (!f) return;
+    var box = el("div", "card-mail"), tg = el("button", "mail-tg"), lab = el("span"), body = el("div", "mail-body");
+    tg.type = "button"; tg.appendChild(ico("right")); tg.appendChild(lab); box.appendChild(tg); box.appendChild(body);
+    function paint(){
+      var on = !!mailUi.open[it.id];
+      tg.setAttribute("aria-expanded", on ? "true" : "false"); lab.textContent = on ? "Hide the email" : "Read the email here";
+      clear(body); body.hidden = !on; if (!on) return;
+      if (mailUi.text[it.id] !== undefined){ var p = el("pre", "", mailUi.text[it.id] || "This email has no text."); p.tabIndex = 0; p.setAttribute("aria-label", "The email from " + (it.who || "this sender")); body.appendChild(p); }
+      else body.appendChild(el("p", "fine", mailUi.busy[it.id] ? "Reading the email" : mailUi.why[it.id] || ""));
+    }
+    function load(){
+      if (mailUi.text[it.id] !== undefined || mailUi.busy[it.id]) return;
+      mailUi.busy[it.id] = 1; delete mailUi.why[it.id]; paint();
+      readMail(f).then(function(m){ mailUi.text[it.id] = String(m.text || "").replace(/\n{3,}/g, "\n\n").trim(); }, function(e){
+        mailUi.why[it.id] = String((e && e.code) || "") === "private" ? "This one is kept off the desk. Open the email to read it." : "The email could not be read here just now. Open the email to read it.";
+      }).then(function(){ delete mailUi.busy[it.id]; paint(); });
+    }
+    c.__read = function(on){ mailUi.open[it.id] = on; paint(); if (on) load(); };
+    tg.addEventListener("click", function(){ c.__read(!mailUi.open[it.id]); });
+    var acts = c.querySelector ? c.querySelector(".acts") : null;
+    if (acts) c.insertBefore(box, acts); else c.appendChild(box);
+    paint(); if (mailUi.open[it.id]) load();
   }
   /* the switch beside the filters: one press folds or opens every card in view */
   function foldSwitch(box, open){

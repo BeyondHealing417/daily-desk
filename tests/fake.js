@@ -126,7 +126,7 @@
   function call(s, t, i){
     window.__calls.push([s, t, i]);
     if (t === "todo_lists") return trLists();
-    if (t === "list_triggers") return window.__noWorkers ? { triggers: [] } : { triggers: [{ id: "trig_mkt", name: "Daily Desk worker: BHI Marketing", enabled: true }, { id: "trig_off", name: "Daily Desk worker: Old", enabled: false }, { id: "trig_x", name: "Morning sweep", enabled: true }].concat(window.__noUpdater ? [] : [{ id: "trig_upd", name: "Daily Desk updater", enabled: true }]) };
+    if (t === "list_triggers") return window.__noWorkers ? { triggers: [] } : { triggers: [{ id: "trig_mkt", name: "Daily Desk worker: BHI Marketing", enabled: true }, { id: "trig_off", name: "Daily Desk worker: Old", enabled: false }, { id: "trig_x", name: "Morning sweep", enabled: true }].concat(window.__moreWorkers ? [{ id: "trig_cos", name: "Daily Desk worker: Chief of Staff", enabled: true }] : []).concat(window.__noUpdater ? [] : [{ id: "trig_upd", name: "Daily Desk updater", enabled: true }]) };
     if (t === "fire_trigger") return { session_id: "cse_test" };
     if (t === "desk_release") return { version: window.__release || "1.0.0", notes: "Test notes for the new version.", publishedAt: "2026-12-19" };
     if (/^todo_(play|stage|step_add|step_edit|step_remove|wait)$/.test(t)) return trTool(t, i);
@@ -186,6 +186,7 @@
   sample.json = function(p){
     window.__prompts.push(p);
     window.__samples = (window.__samples || []).concat([p.slice(0, 60)]);
+    if (/^Pick the project best suited/.test(p)) return Promise.resolve(window.__route || { n: 0, why: "It is marketing copy." });
     if (/You are the voice of/.test(p)) return Promise.resolve(window.__talk || { say: "Two need you. I can hand the recording question to BHI Marketing and add a to-do for Monday.", actions: [
       { type: "dispatch", project: 0, title: "Answer the April recording question", brief: "Work out which Tuesday in April suits the recording and draft a reply for Bridger to send." },
       { type: "todo", title: "Confirm the April recording date", due: "2027-01-04" },

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.0 (2026-12-19)
+- Read the email on its card: "Read the email here" on a Waiting card shows the whole message without leaving the desk. Opening a folded card brings the email with it. Private and sensitive mail stays off the desk as before.
+- Send again with context: when work comes back, answer what the project asked or add what it needs, right on the row, and send it back.
+- Work closes on its own: a brief that finishes without needing you goes to "Closed this week". Only work that needs you comes back: something to look at, a question, a start that failed, or no word for two hours.
+- Every row on the Queue tile can be acted on where it shows: open, send again, start, remove, close. "View more" shows the rest in place, and "Hand off work" opens the form on the tile.
+- Best fit: with more than one project, the hand-off form can ask Claude which project suits the brief. It shows the choice and waits for you to press Hand off.
+
 ## 1.4.0 (2026-12-19)
 - Sort from the desk: Draft reply, Save for context and Inform to-dos, on new mail and on the Waiting page. What you keep, answer or send updates your own to-do list, with Undo.
 - Drafts to approve: read, edit, send or schedule your drafts on the desk. Scheduled drafts go out only while the desk is open.

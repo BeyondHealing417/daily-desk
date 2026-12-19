@@ -57,6 +57,10 @@ Version 1.3.0 adds folding cards and the Queue. The declaration does not change.
 
 Version 1.4.0 adds Microsoft 365 and Gmail tools: reading one email or draft, and creating, changing and sending drafts. Tell the person what is new before you declare them, then declare before publishing as step 4 says. The desk sends only what the person sends or schedules. `desk/privacy` gains `open` (inboxes that are not filtered) and `cleared`; never set either one unless the person asks.
 
+## Coming to 1.5.0
+
+The declaration does not change from 1.4.0. One follow-up, done only if the person agrees: the queue now tells "closed" from "needs you" by what each worker reports, so each `Daily Desk worker: <project>` task's prompt should use the result line in "Workers" in SETUP.md (status "done", "review" or "blocked"). A worker with the older prompt still works; everything it finishes simply closes on its own.
+
 ## 7. Report
 
 One or two lines: the old and new versions, the notes from the top of CHANGELOG.md, and any connector tools to allow. The installed app picks up the new version by itself; closing and reopening it is enough.
