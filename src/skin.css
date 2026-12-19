@@ -708,3 +708,7 @@ dialog#palette{ border-radius:20px;background:var(--pop);border-color:var(--edge
 .qmore{ justify-self:start }
 .qclosed > summary{ cursor:pointer;font-family:var(--display);font-weight:600;font-size:14px;color:var(--muted);margin-bottom:8px }
 .qtile-form{ padding:12px 14px;border-radius:14px;background:var(--g-inset) } .qtile-form .qform{ margin-top:0 }
+
+/* Settings: version */
+.ver-n{ font-family:var(--display);font-size:18px;font-weight:600;font-variant-numeric:tabular-nums }
+.ver-acts{ display:flex;gap:8px;flex:none } #set-ver .set-row > div:first-child{ min-width:0 } #set-ver .fine a{ color:var(--accent-2);padding:0;margin:0;display:inline;border:0;background:none }

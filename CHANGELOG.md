@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.1 (2026-12-19)
+- Settings now has a Version section: the version your desk is running, the newest release, when the desk last checked, and a "Check for updates" button.
+- If you hide the update notice by accident, "Check for updates" brings it back. "Update now" is in Settings too.
+- An update in progress still says so after you close and reopen the desk.
+
 ## 1.5.0 (2026-12-19)
 - Read the email on its card: "Read the email here" on a Waiting card shows the whole message without leaving the desk. Opening a folded card brings the email with it. Private and sensitive mail stays off the desk as before.
 - Send again with context: when work comes back, answer what the project asked or add what it needs, right on the row, and send it back.
