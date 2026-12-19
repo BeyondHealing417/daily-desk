@@ -3,6 +3,7 @@
 ## 1.2.0 (2026-12-19)
 - Talk to your desk: a bar on Overview where you speak or type, Claude answers from what your desk may show, and proposes a plan. Nothing happens until you press "Do these".
 - Hand work to your projects: a plan can send a brief to a project you have trained, through that project's worker task. What comes back shows on Overview.
+- One-click updates: "Update now" on the update notice starts your updater task, which installs the new version. No copying or pasting.
 - Needs three new permissions (microphone, voice, and Claude Code Remote for starting workers), and one worker per project: see "Workers" in SETUP.md.
 
 ## 1.1.0 (2026-12-19)

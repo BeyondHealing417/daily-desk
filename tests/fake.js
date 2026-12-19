@@ -125,7 +125,7 @@
   function call(s, t, i){
     window.__calls.push([s, t, i]);
     if (t === "todo_lists") return trLists();
-    if (t === "list_triggers") return window.__noWorkers ? { triggers: [] } : { triggers: [{ id: "trig_mkt", name: "Daily Desk worker: BHI Marketing", enabled: true }, { id: "trig_off", name: "Daily Desk worker: Old", enabled: false }, { id: "trig_x", name: "Morning sweep", enabled: true }] };
+    if (t === "list_triggers") return window.__noWorkers ? { triggers: [] } : { triggers: [{ id: "trig_mkt", name: "Daily Desk worker: BHI Marketing", enabled: true }, { id: "trig_off", name: "Daily Desk worker: Old", enabled: false }, { id: "trig_x", name: "Morning sweep", enabled: true }].concat(window.__noUpdater ? [] : [{ id: "trig_upd", name: "Daily Desk updater", enabled: true }]) };
     if (t === "fire_trigger") return { session_id: "cse_test" };
     if (t === "desk_release") return { version: window.__release || "1.0.0", notes: "Test notes for the new version.", publishedAt: "2026-12-19" };
     if (/^todo_(play|stage|step_add|step_edit|step_remove|wait)$/.test(t)) return trTool(t, i);
