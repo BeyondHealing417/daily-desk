@@ -166,6 +166,7 @@
       ul.appendChild(li);
     });
     $("set-sig-c").value = (prefs.sig && prefs.sig.center) || ""; $("set-sig-i").value = (prefs.sig && prefs.sig.institute) || "";
+    renderMailSet();
     $("set-sig-c-l").textContent = inboxName("center"); $("set-sig-i-l").textContent = inboxName("institute");
   }
   $("set-blur").addEventListener("input", function(){ prefs.blur = +$("set-blur").value || 0; store("desk.prefs", prefs); applyPrefs(); renderSettings(); });
@@ -291,12 +292,12 @@
       if (chosenNow.length) bits.push(chosenNow.filter(function(t){ return t.done; }).length + " of " + chosenNow.length + " chosen for today done");
     }
     $("hello-sub").textContent = bits.join(". ") + ".";
-    var cta = $("cta"), top = drafts[0] || open.filter(function(i){ return safeUrl(i.link); })[0];
+    var cta = $("cta"), top = drafts[0] || open.filter(function(i){ return safeUrl(i.link) && !i.masked; })[0] || open.filter(function(i){ return safeUrl(i.link); })[0];
     if (top){
       cta.href = safeUrl(top.draftLink) || safeUrl(top.link); cta.target = "_blank"; cta.rel = "noopener";
       cta.removeAttribute("aria-disabled");
       $("cta-a").textContent = drafts[0] ? "Open next draft" : "Open the top email";
-      $("cta-b").textContent = drafts[0] ? "Send it to " + firstName(top.who) : "Start with " + firstName(top.who);
+      $("cta-b").textContent = drafts[0] ? "Send it to " + firstName(top.who) : top.masked ? "Read it in your inbox" : "Start with " + firstName(top.who);
     } else {
       cta.removeAttribute("href"); cta.setAttribute("aria-disabled", "true");
       $("cta-a").textContent = $("cta-b").textContent = state.loaded ? "All clear" : "Loading";
@@ -393,7 +394,7 @@
   function cleanEmail(s){ var m = EMAIL.exec(String(s || "")); return m ? m[0].toLowerCase() : ""; }
   function bookAdd(name, email, weight){
     email = cleanEmail(email);
-    if (!email || isMine(email) || NOISE.test(email)) return;
+    if (!email || isMine(email) || NOISE.test(email) || !bookable(email)) return;
     name = String(name || "").replace(/<[^>]*>/g, "").replace(/["']/g, "").trim();
     if (cleanEmail(name) === email || name.indexOf("@") > -1) name = "";
     var p = book.map[email];
@@ -410,6 +411,7 @@
   }
   /* Gmail's search previews can alter addresses, so nothing from them goes in the book */
   function bookHarvest(){
+    if (!pv.loaded) return;
     var before = Object.keys(book.map).length;
     harvest(live.raw.oIn, isOMsg).forEach(function(m){ bookMsg(m, 0); });
     harvest(live.raw.oSent, isOMsg).forEach(function(m){ bookMsg(m, 1); });
@@ -446,7 +448,7 @@
   function cmSave(){
     cm.subject = $("cm-sub").value; cm.body = $("cm-body").value;
     store("desk.compose", { from: cm.from, to: cm.to, cc: cm.cc, subject: cm.subject, body: cm.body });
-    cmStatus();
+    cmStatus(); renderGhl();
   }
   function cmStatus(text){
     var words = String($("cm-body").value || "").trim();
@@ -549,7 +551,7 @@
     $("cm-cc-row").hidden = !cm.cc.length; $("cm-cc-b").hidden = !!cm.cc.length;
     renderFrom(); renderPeople("to"); renderPeople("cc"); cmSave();
   }
-  function cmReset(){ cm.to = []; cm.cc = []; cmFill("", ""); }
+  function cmReset(){ cm.to = []; cm.cc = []; cm.ghl = null; cmFill("", ""); }
   function cmMessage(kind){
     commitTyped("to"); commitTyped("cc");
     var subject = $("cm-sub").value.trim(), body = $("cm-body").value.replace(/\s+$/, "");
@@ -559,7 +561,7 @@
     if (kind === "send" && !body) return { err: "The message is empty." };
     var sig = (prefs.sig && prefs.sig[cm.from]) || "";
     if (sig) body = body + "\n\n" + sig;
-    return { from: cm.from, to: cm.to.map(function(p){ return p.email; }), cc: cm.cc.map(function(p){ return p.email; }), subject: subject, body: body, names: cm.to.map(function(p){ return p.name || p.email; }) };
+    return { bcc: ghlState().on ? [cleanEmail(CONFIG.ghlBcc)] : [], from: cm.from, to: cm.to.map(function(p){ return p.email; }), cc: cm.cc.map(function(p){ return p.email; }), subject: subject, body: body, names: cm.to.map(function(p){ return p.name || p.email; }) };
   }
   function cmCall(m, kind){
     var args, tool, server;
@@ -573,6 +575,7 @@
       if (m.to.length) args.to = m.to;
       if (m.cc.length) args.cc = m.cc;
     }
+    if (m.bcc.length) args.bcc = m.bcc;
     return live.mcp.callTool(server, tool, args).then(function(r){ return r && r.payload; });
   }
   function cmWhy(e){
@@ -589,7 +592,7 @@
     var who = m.names.slice(0, 2).join(" and ") + (m.names.length > 2 ? " and " + (m.names.length - 2) + " more" : "");
     cm.sending = true; cmStatus("Sending in a moment");
     /* a few seconds to change your mind: nothing leaves until the toast runs out */
-    toast({ text: "Sending to " + who + " from " + inboxName(m.from).replace(/\s*inbox$/i, "") + ".", ms: 6000,
+    toast({ text: "Sending to " + who + (m.bcc.length ? ", logged to GHL," : "") + " from " + inboxName(m.from).replace(/\s*inbox$/i, "") + ".", ms: 6000,
       action: { label: "Undo", run: function(){ cm.sending = false; cmStatus("Not sent. Your message is still here."); } },
       onDismiss: function(){ cm.sending = false; cmStatus("Not sent. Your message is still here."); },
       onDone: function(){
@@ -701,7 +704,7 @@
       var d = parseDay(t.due), late = daysBetween(d, now);
       cands.push({ kind: "To-do", text: t.title, sub: late ? late + (late === 1 ? " day overdue" : " days overdue") : "Due today", hot: late > 0, itemId: "todo:" + (t.id || t.title), link: "" });
     });
-    openItems().slice().sort(byUrgency).filter(function(i){ return (i.priority || 3) <= 2; }).slice(0, 4).forEach(function(i){
+    openItems().slice().sort(byUrgency).filter(function(i){ return !i.masked && (i.priority || 3) <= 2; }).slice(0, 4).forEach(function(i){
       cands.push({ kind: "Email", text: (i.who || "") + ": " + (i.sensitive ? (i.subject || "") : (i.subject || i.ask || "")), sub: "Waiting " + waitDays(i) + (waitDays(i) === 1 ? " day" : " days"), hot: waitDays(i) >= 5, itemId: i.id, link: safeUrl(i.draftLink) || safeUrl(i.link) });
     });
     calEntries({ dates: true, content: true }).filter(function(e){ return daysBetween(now, parseDay(e.date)) === 0; }).slice(0, 2).forEach(function(e){

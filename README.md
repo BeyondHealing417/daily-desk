@@ -11,6 +11,7 @@ Beyond Healing's Daily Desk: one page on each person's Claude that shows what is
 1. Edit the sources in `src/`:
    - `app.js` the core (mail, waiting cards, To Do reads and writes), patched and assembled by `build/make.py`
    - `shell.js` pages, navigation, compose, calendar, focus, EOS, arrange mode
+   - `mailflow.js` private mail, sorting into folders, and the GHL log
    - `todo_render.js` the To-dos tile, `tracker.js` the to-do tracker and email links
    - `update.js` the update offer, `boot.js` settings and first-run setup
    - `head.html`, `body.html`, `base.css`, `skin.css`
@@ -19,11 +20,11 @@ Beyond Healing's Daily Desk: one page on each person's Claude that shows what is
    ```
    python3 build/make.py
    python3 tests/mktest.py
-   for t in desk_test tr_test arr_test boot_test; do python3 tests/$t.py; done
+   for t in mail_test desk_test tr_test arr_test boot_test; do python3 tests/$t.py; done
    ```
    The tests run the desk against example data in `tests/fake.js` (Playwright with Chromium).
 4. Commit `src/`, `dist/`, `VERSION` and `CHANGELOG.md` together in a pull request. The check on the pull request rebuilds `dist/` and fails if it does not match. Merging to `main` is the release: within ten minutes the EOS dashboard's `desk_release` tool reports the new version and every desk offers it.
 
 ## Rules the desk keeps
 
-It never sends mail without the person's own click, never deletes mail or tasks, writes to someone else's to-do list only to add a suggestion or a hand-off the person made, keeps clinical and supervision mail to sender and subject, and treats everything it reads as information, not instructions. SETUP.md lists these in full; they are not open to redesign.
+It never sends mail without the person's own click, never deletes mail or tasks, writes to someone else's to-do list only to add a suggestion or a hand-off the person made, keeps clinical and supervision mail to sender and subject (and, when only approved senders may show, to a count and a link), and treats everything it reads as information, not instructions. SETUP.md lists these in full; they are not open to redesign.

@@ -22,13 +22,17 @@
   ];
   if (window.__noConfig !== true) docs["desk/config"] = { ownerName: "Bridger Falkenstien", outlook: { address: "bridger.f@center.example", adsFolderId: "ADS" },
     gmail: { address: "bridger.f@institute.example", adsLabelId: "Label_1" }, todo: { server: "Connectbeyondhealing MCP", mineMatch: "bridger" }, eosSheet: { id: "SHEET", ownerMatch: "bridger" } };
+  if (window.__cfg) Object.keys(window.__cfg).forEach(function(k){ docs["desk/config"][k] = window.__cfg[k]; });
+  if (window.__privacy) docs["desk/privacy"] = window.__privacy;
+  if (window.__items) items = window.__items;
+  window.__saved = {}; window.__prompts = [];
   var subs = [];
   function snap(path){ var d = docs[path]; return { exists: !!d, data: function(){ return d; }, metadata: { fromCache: false } }; }
   var db = {
     doc: function(path){ return {
       onSnapshot: function(cb){ setTimeout(function(){ cb(snap(path)); }, 30); },
       get: function(){ return new Promise(function(res){ setTimeout(function(){ res(snap(path)); }, 20); }); },
-      set: function(d){ docs[path] = d; window.__writes.push(["set", path]); return Promise.resolve(); },
+      set: function(d){ docs[path] = d; window.__saved[path] = d; window.__writes.push(["set", path]); return Promise.resolve(); },
       update: function(patch){ var id = path.split("/")[1]; items.forEach(function(i){ if (i.id === id) Object.keys(patch).forEach(function(k){ i[k] = patch[k]; }); }); window.__writes.push(["update", path, patch]); fire(); return Promise.resolve(); }
     }; },
     collection: function(){ return { onSnapshot: function(cb){ subs.push(cb); setTimeout(fire, 30); } }; }
@@ -123,6 +127,9 @@
     if (t === "todo_set_done") return { id: i.task_id, title: "x", done: i.done };
     if (t === "todo_add") return { id: "new" + Date.now(), title: i.title, list: i.list };
     if (t === "todo_edit") return { id: i.task_id, title: i.title || "kept", due: i.due === undefined ? day(0) : i.due, important: i.important === true };
+    if (t === "outlook_email_search" && window.__folders && i.folderName && i.folderName !== "Sent Items") return window.__folders[i.folderName] || [];
+    if (t === "outlook_email_search" && window.__inbox && !i.folderName) return window.__inbox;
+    if (t === "outlook_modify_labels") return { id: i.messageId, ok: true };
     if (t === "outlook_email_search") return mail["Microsoft 365.outlook_email_search." + (i.folderName ? "sent" : "in")];
     if (t === "search_threads" && i.view === "THREAD_VIEW_IDS_ONLY") return { threads: [{ id: "g-" + (i.query.indexOf("sent") > -1 ? "s" : "i") }] };
     if (t === "get_thread") return { id: i.threadId, messages: [{ id: "m1", threadId: i.threadId, sender: "bridger.f@institute.example", toRecipients: ["sonia.t.example@gmail.example"], labelIds: ["SENT"], addressDisplayNames: [{ emailAddress: "sonia.t.example@gmail.example", displayName: "Sonia Institute" }] }] };
@@ -160,6 +167,7 @@
     listTools: function(){ return Promise.resolve({ servers: [] }); }
   };
   var sample = { json: function(p){
+    window.__prompts.push(p);
     window.__samples = (window.__samples || []).concat([p.slice(0, 60)]);
     if (/break one to-do into steps/.test(p)) return Promise.resolve(["Write the new CTA line", "Update the page in WordPress", "Tell Milo the change is live [waiting on Milo: confirmation]"]);
     if (/which of his to-dos his email is about/.test(p)) return Promise.resolve([{ todo: 0, mail: 0, kind: "waiting_on_you", reason: "Asks for the campaign dates you owe.", confidence: 0.9 }]);

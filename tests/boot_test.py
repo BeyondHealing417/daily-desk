@@ -14,7 +14,7 @@ with sync_playwright() as p:
     print("after save:", pg.locator(".setup").count(), pg.evaluate("document.title"), pg.evaluate("JSON.stringify(CONFIG.myAddressMatch)+' '+CONFIG.todo.mineMatch+' '+CONFIG.doneBy"))
     print("writes:", [w for w in pg.evaluate("window.__writes") if "config" in w[1] or "meta" in w[1]])
     pg2=b.new_page(viewport={"width":1300,"height":900}); pg2.on("pageerror", lambda e: errs.append(str(e)))
-    pg2.add_init_script("window.__release = '1.1.0';")
+    pg2.add_init_script("window.__release = '99.0.0';")
     pg2.goto(U); pg2.wait_for_timeout(9500)
     print("banner:", pg2.locator("#upd").is_visible(), pg2.locator("#upd").inner_text().replace("\n"," | "))
     pg2.evaluate("navigator.clipboard.writeText=t=>{window.__clip=t;return Promise.resolve()}")

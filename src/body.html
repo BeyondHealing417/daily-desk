@@ -30,6 +30,8 @@
         <button class="tile" id="t-due" type="button" data-go="pg-calendar"><b>0</b><span>dates in the next 7 days</span></button>
       </div>
 
+      <section class="flow" id="flow" aria-label="Your email run" hidden></section>
+
       <div class="duo">
         <section class="pane compose" id="compose">
           <header><h2>New email</h2><div class="seg sm" id="cm-from" role="group" aria-label="Send from"></div></header>
@@ -42,6 +44,7 @@
           </div>
           <div class="cm-sug" id="cm-sug" role="listbox" hidden></div>
           <div class="cm-row"><label for="cm-sub">Subject</label><input id="cm-sub" type="text" maxlength="250" aria-label="Subject"></div>
+          <div class="cm-row" id="cm-ghl-row" hidden><label for="cm-ghl">GHL log</label><button class="toggle" id="cm-ghl" type="button" role="switch" aria-checked="false" aria-describedby="cm-ghl-why"><i></i></button><span class="fine" id="cm-ghl-why"></span></div>
           <textarea id="cm-body" rows="9" placeholder="Write your message" aria-label="Message"></textarea>
           <footer>
             <span class="fine" id="cm-status"></span>
@@ -196,6 +199,20 @@
           <ul class="set-pages" id="set-pages"></ul>
         </section>
       </div>
+      <section class="fbox setmail">
+        <h2>Email and privacy</h2>
+        <p class="fine">These are saved with your desk, so they follow you to every device.</p>
+        <div class="set-row"><div><b>How I work email</b><small>Sorting adds a strip on Overview for your reply and context folders and your drafts</small></div><div class="seg sm" id="set-flow" role="group" aria-label="How I work email"></div></div>
+        <div class="set-row"><div><b>What the desk may show</b><small>Anything else is counted and linked, with no name, subject or preview, and the desk does not pass it to Claude</small></div><div class="seg sm" id="set-pv" role="group" aria-label="What the desk may show"></div></div>
+        <p class="fine" id="set-pv-own"></p>
+        <div class="set-lists">
+          <label class="set-sig"><span>Approved organizations, one per line</span><textarea id="set-pv-d" rows="5" placeholder="example.org"></textarea></label>
+          <label class="set-sig"><span>Approved people, one address per line</span><textarea id="set-pv-s" rows="5" placeholder="name@example.org"></textarea></label>
+          <label class="set-sig"><span>More words that make an email private</span><textarea id="set-pv-w" rows="5"></textarea></label>
+        </div>
+        <p class="fine">Never put a client on these lists. Clients are protected by being left off.</p>
+        <button class="btn main" id="set-pv-save" type="button">Save lists</button>
+      </section>
       <section class="pane">
         <header><h2>Signatures</h2></header>
         <p class="fine" style="margin:-4px 0 10px">Added to the end of mail you send from the desk. Leave one empty to add nothing.</p>

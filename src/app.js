@@ -69,6 +69,7 @@
     r1.appendChild(el("span", "who", it.who || "Unknown sender"));
     if (it.org) r1.appendChild(el("span", "tag", it.org));
     r1.appendChild(el("span", "tag", it.inbox === "institute" ? "Institute inbox" : "Center inbox"));
+    if (it.masked) r1.appendChild(el("span", "tag priv", "Private"));
     if (it.action) r1.appendChild(el("span", "tag act", it.action));
     if (!done && typeof it.sidebarFirst === "string" && it.sidebarFirst) r1.appendChild(el("span", "tag first", "Talk to " + it.sidebarFirst + " first"));
     if (!done){
@@ -78,7 +79,7 @@
       r1.appendChild(p);
     }
     c.appendChild(r1);
-    c.appendChild(el("div", "ask", it.sensitive ? "Details kept off the board. Open the email to read it." : (it.ask || "")));
+    c.appendChild(el("div", "ask", it.masked || it.sensitive ? "Details kept off the board. Open the email to read it." : (it.ask || "")));
     var r2 = el("div", "row");
     if (it.subject) r2.appendChild(el("span", "sub", it.subject));
     var due = parseDay(it.due);
@@ -88,10 +89,10 @@
     var d = safeUrl(it.draftLink), l = safeUrl(it.link);
     if (d) acts.appendChild(link("Open draft", d, "btn main"));
     if (l) acts.appendChild(link("Open email", l, d ? "btn" : "btn main"));
-    acts.appendChild(copyBtn({ who: it.who, org: it.org, inbox: it.inbox, subject: it.subject, received: it.received, ask: it.ask,
+    if (!it.masked) acts.appendChild(copyBtn({ who: it.who, org: it.org, inbox: it.inbox, subject: it.subject, received: it.received, ask: it.ask,
       due: it.due, link: l, draftLink: d, sidebarFirst: done ? "" : it.sidebarFirst, sensitive: !!it.sensitive }, c));
     var tray = null;
-    if (!done && state.people.length){
+    if (!done && !it.masked && state.people.length){
       var sb = el("button", "btn", "Sidebar");
       sb.type = "button";
       sb.title = "Start a separate note to one person about this, without replying to the thread";
@@ -502,7 +503,7 @@
       ["gIn", "Gmail", "search_threads", { query: "in:inbox after:" + g + " -category:promotions -from:substack.com -from:github.com -from:beehiiv.com -from:linkedin.com -from:mail.beyondhealinginstitute.com", pageSize: 25 }],
       ["todo", "Google Sheets", "get_values", { spreadsheetId: SHEET, range: "To Do List!A1:E60" }],
       ["rocks", "Google Sheets", "get_values", { spreadsheetId: SHEET, range: CONFIG.eosSheet.rocksRange }]
-    ].filter(function(s){ return (s[0] !== "gIn" || GADDR) && ((s[0] !== "todo" && s[0] !== "rocks") || SHEET); });
+    ].concat(folderSpecs()).filter(function(s){ return (s[0] !== "gIn" || GADDR) && ((s[0] !== "todo" && s[0] !== "rocks") || SHEET); });
   }
   function usDate(s){
     var m = /^\s*(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})\s*$/.exec(String(s || ""));
@@ -536,10 +537,11 @@
   }
 
   function processLive(){
-    var st = sweepTime();
+    if (!pv.loaded) return;   /* nothing is shown until the desk knows what it may show */
+    var st = sweepTime(), sortSt = folderFlow() ? null : st;
     var known = {}, openByNorm = {};
     state.items.forEach(function(i){
-      var n = norm(i.subject); if (!n) return;
+      var n = i.matchKey || norm(i.subject); if (!n) return;
       known[i.inbox + "|" + n] = i;
       if (i.status !== "done") openByNorm[n] = i;
     });
@@ -549,16 +551,16 @@
       var k = f.inbox + "|" + norm(f.subject);
       if (seen[k]) return;
       if (guarded.some(function(t){ return norm(f.subject).indexOf(t) > -1; })) return;
-      seen[k] = 1; out.push(f);
+      seen[k] = 1; if (!doneBefore(f)) out.push(maskFresh(f));
     }
     var oin = harvest(live.raw.oIn, isOMsg), osent = harvest(live.raw.oSent, isOMsg);
     oin.forEach(function(m){
       var at = new Date(m.receivedDateTime), from = String(m.sender || "");
-      if (isNaN(at) || (st && at <= st) || ME.test(from)) return;
+      if (isNaN(at) || (sortSt && at <= sortSt) || ME.test(from)) return;
       if (NOISE.test(from)){ noise++; return; }
       var hit = known["center|" + norm(m.subject)];
       if (hit && hit.status === "done" && hit.doneAt && at <= new Date(hit.doneAt)) return;
-      push({ msgId: typeof m.id === "string" ? m.id : "", key: "c|" + (m.id || m.webLink || m.subject), inbox: "center", who: String(m.senderName || from), subject: String(m.subject || "(no subject)"),
+      push({ addr: from, msgId: typeof m.id === "string" ? m.id : "", key: "c|" + (m.id || m.webLink || m.subject), inbox: "center", who: String(m.senderName || from), subject: String(m.subject || "(no subject)"),
              snippet: tidy(m.summary), link: safeUrl(m.webLink), at: at, onCard: hit ? hit.id : "" });
     });
     harvest(live.raw.gIn, isGThread).forEach(function(t){
@@ -571,7 +573,7 @@
       if (!at && known["institute|" + norm(m.subject)]) return;
       var url = safeUrl(t.viewUrl) || safeUrl(m.viewUrl) ||
         (/^[0-9a-f]+$/i.test(t.id) ? "https://mail.google.com/mail/?authuser=" + encodeURIComponent(GADDR) + "#all/" + t.id : "");
-      push({ threadId: t.id, key: "i|" + t.id, inbox: "institute", who: from, subject: String(m.subject || "(no subject)"), snippet: tidy(m.snippet), link: url, at: at, onCard: "" });
+      push({ addr: from, threadId: t.id, key: "i|" + t.id, inbox: "institute", who: from, subject: String(m.subject || "(no subject)"), snippet: tidy(m.snippet), link: url, at: at, onCard: "" });
     });
     live.fresh = out.filter(function(f){ return !live.gone[f.key]; }); live.noise = noise;
 
@@ -593,7 +595,7 @@
       var th = norm(e.thread); if (th.length < 6) return;
       var newest = null;
       oin.concat(osent).forEach(function(m){
-        if (norm(m.subject).indexOf(th) === -1) return;
+        if (norm(m.subject).indexOf(th) === -1 || (!ME.test(String(m.sender || "")) && screenMail(m.sender, m.subject) !== "all")) return;
         var at = new Date(m.receivedDateTime);
         if (!isNaN(at) && (!newest || at > newest.at)) newest = { at: at, m: m };
       });
@@ -625,7 +627,7 @@
 
   function triage(){
     if (!live.sample || live.sampleOff || live.triaging) return;
-    var todo = live.fresh.filter(function(f){ return !live.triage[f.key]; }).slice(0, 20);
+    var todo = live.fresh.filter(function(f){ return f.show === "all" && !live.triage[f.key]; }).slice(0, 20);
     var sig = todo.map(function(f){ return f.key; }).join(",");
     if (!todo.length || sig === live.triageKey) return;
     live.triageKey = sig; live.triaging = true;
@@ -657,12 +659,19 @@
     if (f.onCard) r1.appendChild(el("span", "tag", "New message on a card below"));
     if (f.at) r1.appendChild(el("span", "pill", daysBetween(f.at, new Date()) === 0 ? clock(f.at) : shortDay(f.at)));
     c.appendChild(r1);
-    if (t && t.sensitive) c.appendChild(el("div", "ask", "Details kept off the board. Open the email to read it."));
+    if (f.show !== "all") c.appendChild(el("div", "ask", f.show === "none" ? "This sender is not on your approved list, so the desk shows nothing from this email and does not pass it to Claude." : "This email mentions something private, so the desk shows nothing from it and does not pass it to Claude."));
+    else if (t && t.sensitive) c.appendChild(el("div", "ask", "Details kept off the board. Open the email to read it."));
     else if (t && t.line) c.appendChild(el("div", "ask", t.line));
-    c.appendChild(el("div", "sub", f.subject));
+    if (f.show === "all") c.appendChild(el("div", "sub", t && t.sensitive && pvMode() === "approved" ? "Subject kept private" : f.subject));
     var acts = el("div", "acts");
-    if (f.link) acts.appendChild(link("Open email", f.link, "btn main"));
-    acts.appendChild(copyBtn({ who: f.who, inbox: f.inbox, subject: f.subject,
+    sortButtons(f, acts);
+    if (f.link) acts.appendChild(link("Open email", f.link, acts.firstChild ? "btn" : "btn main"));
+    if (f.show === "none" && pv.loaded && cleanEmail(f.addr)){
+      var ap = el("button", "btn", "Not a client: show this sender"); ap.type = "button"; ap.title = "Only for people who are not clients. Their email will show on your desk from now on.";
+      ap.addEventListener("click", function(){ ap.disabled = true; approveSender(f); });
+      acts.appendChild(ap);
+    }
+    if (f.show === "all") acts.appendChild(copyBtn({ who: f.who, inbox: f.inbox, subject: f.subject,
       received: f.at ? f.at.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "",
       ask: t && !t.sensitive ? t.line : "", snippet: t && t.sensitive ? "" : f.snippet, link: f.link, sensitive: !!(t && t.sensitive) }, c));
     if (state.db){
@@ -701,7 +710,7 @@
     state.db.doc("items/live-" + h.toString(36)).set({
       who: f.who, org: "", group: "", inbox: f.inbox, action: "reply", priority: 3,
       received: d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()), due: "",
-      subject: f.subject, ask: t.sensitive ? "" : (t.line || ""), link: f.link || "", draftLink: "",
+      subject: f.show !== "all" || (t.sensitive && pvMode() === "approved") ? "" : f.subject, screened: f.show === "all" && t.sensitive !== true, ask: t.sensitive ? "" : (t.line || ""), link: f.link || "", draftLink: "",
       sensitive: t.sensitive === true, status: "done", doneAt: new Date().toISOString(), doneBy: CONFIG.doneBy, source: "live"
     }).then(function(){ dropFresh(f); }, function(){
       btn.disabled = false; showNote("That change did not save. Check your connection and try again.");
@@ -741,6 +750,7 @@
     var box = $("fresh"); clear(box);
     list.forEach(function(f){ box.appendChild(freshCard(f)); });
     if (typeof renderChrome === "function") renderChrome();
+    renderFlow();
   }
   /* ---------- Microsoft To Do, through the To Do connector on the EOS dashboard ---------- */
   var TODO = CONFIG.todo.server;
@@ -1284,18 +1294,21 @@
       }
       state.db = db;
       db.collection("items").onSnapshot(function(snap){
-        state.items = snap.docs.map(function(s){
+        state.rawItems = snap.docs.map(function(s){
           var data = s.data() || {}, o = { id: s.id };
           Object.keys(data).forEach(function(k){ o[k] = data[k]; });
           return o;
         });
+        maskItems();
         if (!snap.metadata.fromCache) gotData();
         render();
         if (live.started && live.last) queueProcess();
       }, function(){ clearTimeout(timer); state.loaded = true; render(); showNote("The item list stopped loading. Reopen the page to try again."); });
+      db.doc("desk/privacy").onSnapshot(function(snap){ setPrivacy(snap.exists ? snap.data() : null); }, function(){ setPrivacy(null, true); });
       db.doc("desk/people").onSnapshot(function(snap){
         var d = snap.exists ? snap.data() : null;
         state.people = d && Array.isArray(d.list) ? d.list.filter(function(p){ return p && p.name && p.email; }) : [];
+        if (pv.loaded) setPrivacy(pv.doc);
         render();
       }, function(){});
       db.doc("desk/todo").onSnapshot(function(snap){

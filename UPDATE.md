@@ -38,7 +38,11 @@ Read the artifact's current declaration. If the result differs from it, declare 
 
 Publish `index.html` to the same artifact, replacing only that file, with the label "Daily Desk <version>". Keep every other file (the thumbnail). Its data stays where it is.
 
-## 6. Report
+## 6. Coming from 1.0.0
+
+Version 1.1.0 adds the `desk/privacy` document and needs no new connector tools. If the desk has no `desk/privacy`, tell the person that their desk shows mail from everyone except mail with private words, and that if clients write to their inbox they should open Settings, Email and privacy, and choose "Approved senders only". Do not write that document yourself unless they ask. Their sweep keeps its old instructions until its prompt is replaced with the one in SETUP.md: offer to do that.
+
+## 7. Report
 
 One or two lines: the old and new versions, the notes from the top of CHANGELOG.md, and any connector tools to allow. The installed app picks up the new version by itself; closing and reopening it is enough.
 
