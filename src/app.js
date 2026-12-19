@@ -80,6 +80,7 @@
     }
     c.appendChild(r1);
     c.appendChild(el("div", "ask", it.masked || it.sensitive ? "Details kept off the board. Open the email to read it." : (it.ask || "")));
+    var why = sndCardNote(it); if (why) c.appendChild(el("div", "nodraft", why));
     var r2 = el("div", "row");
     if (it.subject) r2.appendChild(el("span", "sub", it.subject));
     var due = parseDay(it.due);
@@ -89,6 +90,7 @@
     var d = safeUrl(it.draftLink), l = safeUrl(it.link);
     if (d) acts.appendChild(link("Open draft", d, "btn main"));
     if (l) acts.appendChild(link("Open email", l, d ? "btn" : "btn main"));
+    if (!done && it.from && CONFIG.mail.autoDraft === "approved") sndButtons(it.from, acts, it.masked ? "" : it.who);
     if (!it.masked) acts.appendChild(copyBtn({ who: it.who, org: it.org, inbox: it.inbox, subject: it.subject, received: it.received, ask: it.ask,
       due: it.due, link: l, draftLink: d, sidebarFirst: done ? "" : it.sidebarFirst, sensitive: !!it.sensitive }, c));
     var tray = null;
@@ -322,6 +324,7 @@
     }).sort(function(a, b){
       return (a.priority || 3) - (b.priority || 3) || String(a.received).localeCompare(String(b.received));
     });
+    renderSnd();
     var box = $("list"); clear(box);
     if (!open.length){
       box.appendChild(el("div", "empty", state.loaded
@@ -557,7 +560,9 @@
     oin.forEach(function(m){
       var at = new Date(m.receivedDateTime), from = String(m.sender || "");
       if (isNaN(at) || (sortSt && at <= sortSt) || ME.test(from)) return;
-      if (NOISE.test(from)){ noise++; return; }
+      if (NOISE.test(from) && sndStatus(from) !== "approved"){ noise++; return; }   /* an approved sender is never noise */
+      var sst = sndStatus(from);
+      if (sst === "unknown") sndQueue(from, m.senderName || "", m.webLink); else if (sst === "approved") sndBackfill(from, m.senderName);
       var hit = known["center|" + norm(m.subject)];
       if (hit && hit.status === "done" && hit.doneAt && at <= new Date(hit.doneAt)) return;
       push({ addr: from, msgId: typeof m.id === "string" ? m.id : "", key: "c|" + (m.id || m.webLink || m.subject), inbox: "center", who: String(m.senderName || from), subject: String(m.subject || "(no subject)"),
@@ -566,7 +571,7 @@
     harvest(live.raw.gIn, isGThread).forEach(function(t){
       var m = t.messages[t.messages.length - 1] || {}, from = String(m.sender || "");
       if (!from || ME.test(from)) return;
-      if (NOISE.test(from)){ noise++; return; }
+      if (NOISE.test(from) && sndStatus(from) !== "approved"){ noise++; return; }   /* an approved sender is never noise */
       var at = m.date ? new Date(m.date) : null;
       if (at && isNaN(at)) at = null;
       if (at && st && at <= st) return;
@@ -666,11 +671,7 @@
     var acts = el("div", "acts");
     sortButtons(f, acts);
     if (f.link) acts.appendChild(link("Open email", f.link, acts.firstChild ? "btn" : "btn main"));
-    if (f.show === "none" && pv.loaded && cleanEmail(f.addr)){
-      var ap = el("button", "btn", "Not a client: show this sender"); ap.type = "button"; ap.title = "Only for people who are not clients. Their email will show on your desk from now on.";
-      ap.addEventListener("click", function(){ ap.disabled = true; approveSender(f); });
-      acts.appendChild(ap);
-    }
+    if (pv.loaded && cleanEmail(f.addr) && (f.show === "none" || CONFIG.mail.autoDraft === "approved")) sndButtons(f.addr, acts, f.show === "none" ? "" : f.who);
     if (f.show === "all") acts.appendChild(copyBtn({ who: f.who, inbox: f.inbox, subject: f.subject,
       received: f.at ? f.at.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "",
       ask: t && !t.sensitive ? t.line : "", snippet: t && t.sensitive ? "" : f.snippet, link: f.link, sensitive: !!(t && t.sensitive) }, c));
@@ -1304,6 +1305,9 @@
         render();
         if (live.started && live.last) queueProcess();
       }, function(){ clearTimeout(timer); state.loaded = true; render(); showNote("The item list stopped loading. Reopen the page to try again."); });
+      db.collection("senders").onSnapshot(function(snap){
+        sndLoad(snap.docs.map(function(s){ var o = { id: s.id }, d = s.data() || {}; Object.keys(d).forEach(function(k){ o[k] = d[k]; }); return o; }));
+      }, function(){ sndLoad([], true); });
       db.doc("desk/privacy").onSnapshot(function(snap){ setPrivacy(snap.exists ? snap.data() : null); }, function(){ setPrivacy(null, true); });
       db.doc("desk/people").onSnapshot(function(snap){
         var d = snap.exists ? snap.data() : null;

@@ -22,7 +22,14 @@
     var extra = strs(pv.doc.words).map(function(w){ return w.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); });
     pv.re = new RegExp(PV_WORDS + (extra.length ? "|" + extra.join("|") : ""), "i");
   }
-  function approvedAddr(a){ var c = canonAddr(a); return !!c && (pv.senders[c] === 1 || pv.domains[mailDomain(c)] === 1); }
+  /* the sender list decides first: restricted is never shown, approved always is; then the lists in desk/privacy */
+  function approvedAddr(a){
+    var c = canonAddr(a); if (!c) return false;
+    var st = sndStatus(a);
+    if (st === "restricted" || (st === "wait" && pvMode() === "approved")) return false;
+    if (st === "approved") return true;
+    return pv.senders[c] === 1 || pv.domains[mailDomain(c)] === 1;
+  }
   function privateWords(text){ return !pv.re || pv.re.test(String(text || "")); }
   /* "all": show it. "sender": say who, nothing else. "none": say only that there is a message. Unsure means none. */
   function screenMail(addr, text){
@@ -78,12 +85,6 @@
     state.db.doc("desk/privacy").set(d).then(function(){ setPrivacy(d); if (done) done(); },
       function(){ showNote("That change did not save. Check your connection and try again."); });
   }
-  function approveSender(f){
-    var a = cleanEmail(f.addr); if (!a) return;
-    savePrivacy({ senders: strs(pv.doc.senders).filter(function(x){ return canonAddr(x) !== canonAddr(a); }).concat([a]) }, function(){
-      renderMailSet(); toast({ text: "This sender's email now shows on your desk. Change it any time in Settings.", ms: 5000 });
-    });
-  }
 
   /* ---------- sorting into folders: for people who file mail first and work it in one run ---------- */
   var flow = { open: "" };
@@ -123,7 +124,9 @@
     if (pvMode() === "approved"){
       L.push("- Work only on mail from these senders. Leave everyone else's where it is, unopened. Tell me only how many you left.");
       L.push("  Organizations: " + Object.keys(pv.domains).join(", "));
-      L.push("  People: " + (Object.keys(pv.senders).length ? strs(pv.doc.senders).concat(state.people.map(function(p){ return p.email; })).join(", ") : "none"));
+      var ppl = strs(pv.doc.senders).concat(state.people.map(function(p){ return p.email; }), sndList("approved").map(function(d){ return d.email; })).filter(Boolean);
+      L.push("  People: " + (ppl.length ? ppl.join(", ") : "none"));
+      L.push("  Never work on mail from a sender I have restricted, even if their organization is listed above. The desk keeps restricted senders only as SHA-256 fingerprints in its senders list.");
     }
     L.push("- Whoever sent it, if a message involves a client, a patient, a therapy session, a court or records request, or anyone's health: do not draft, do not summarize, do not file it in my notes and do not make a task. Leave it in the folder and count it.");
     L.push("- Never put a client's name in your report.");
@@ -233,8 +236,9 @@
     [["approved", "Approved senders only"], ["words", "Everyone, minus private words"]].forEach(function(o){ b.appendChild(segBtn(o[1], pvMode() === o[0], function(){ savePrivacy({ mode: o[0] }, renderMailSet); })); });
     placeThumb(b);
     $("set-pv-d").value = strs(pv.doc.domains).join("\n"); $("set-pv-s").value = strs(pv.doc.senders).join("\n"); $("set-pv-w").value = strs(pv.doc.words).join("\n");
-    $("set-pv-own").textContent = "Always approved: " + (ownDomains().join(", ") || "no one yet") + ", and the people on your Sidebar list.";
+    $("set-pv-own").textContent = "Always approved: " + (ownDomains().join(", ") || "no one yet") + ", the people on your Sidebar list, and every sender you approve.";
     $("set-pv-save").disabled = !state.db || !pv.loaded;
+    renderSndSet();
   }
   $("set-pv-save").addEventListener("click", function(){
     function lines(id){ return $(id).value.split(/[\n,;]+/).map(function(x){ return x.trim(); }).filter(Boolean); }

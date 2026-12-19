@@ -10,7 +10,7 @@ icon=re.search(r'  var ICON = (\{.*?\});\n',js,re.S).group(1)
 # 1. shell replaces the old chrome block
 a=js.index('  /* ---------- app chrome'); b=js.index('  /* installed as an app')
 shell=open(S+'shell.js').read().replace('__ICON__',icon)
-js=js[:a]+'  var MS365 = "Microsoft 365", GMAIL = "Gmail";\n'+open(S+'mailflow.js').read()+shell+js[b:]
+js=js[:a]+'  var MS365 = "Microsoft 365", GMAIL = "Gmail";\n'+open(S+'mailflow.js').read()+open(S+'senders.js').read()+shell+js[b:]
 # 2. new to-do renderer
 a=js.index('  /* which lists are folded open'); b=js.index('  /* quiet is the desk keeping itself current: same reads')
 js=js[:a]+open(S+'todo_render.js').read()+js[b:]

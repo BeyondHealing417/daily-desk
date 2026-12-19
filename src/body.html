@@ -98,6 +98,7 @@
 
     <section class="page" id="pg-mail" data-page="mail" hidden>
       <div class="phead"><h1>Waiting on you</h1><p>Every thread where someone is waiting for a reply, a decision or a time from you.</p></div>
+      <section class="pane snd-q" id="snd-q" aria-label="New senders" hidden></section>
       <section class="pane" id="sec-waiting">
         <div class="seg" id="acts" role="group" aria-label="Filter by what is needed"></div>
         <div class="chips" id="people" role="group" aria-label="Filter by person"></div>
@@ -212,6 +213,8 @@
         </div>
         <p class="fine">Never put a client on these lists. Clients are protected by being left off.</p>
         <button class="btn main" id="set-pv-save" type="button">Save lists</button>
+        <div class="set-row"><div><b>Claude drafts replies for</b><small>The morning sweep drafts replies only to senders you approved, by exact address. Drafts are never sent.</small></div><div class="seg sm" id="set-draft" role="group" aria-label="Claude drafts replies for"></div></div>
+        <div class="set-snd" id="set-snd"></div>
       </section>
       <section class="pane">
         <header><h2>Signatures</h2></header>

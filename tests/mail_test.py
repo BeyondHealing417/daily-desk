@@ -65,13 +65,45 @@ with sync_playwright() as p:
     ok("clinical wording is never logged", send_args("a@else.example","Your therapy session","See you")[0] is None)
     pg.click("#cm-from button:has-text('Center')"); ok("center mail is not logged by itself", send_args("a@else.example","Hello","Welcome")[0] is None)
     # approving, settings
-    pg.locator("#fresh .card:has(a[href='https://outlook.office365.com/AAA4']) >> text=Not a client: show this sender").click(); pg.wait_for_timeout(700)
+    pg.locator("#fresh .card:has(a[href='https://outlook.office365.com/AAA4']) >> text=Approve sender").click(); pg.wait_for_timeout(700)
     ok("approving shows that sender", "Noor Vendor" in pg.inner_text("#fresh"))
     pg.click("#rail button:has-text('Settings')"); pg.wait_for_timeout(400); pg.locator(".setmail").screenshot(path="/tmp/m-settings.png")
     pg.fill("#set-pv-d","gmail.com"); pg.click("#set-pv-save"); pg.wait_for_timeout(300)
-    ok("gmail.com cannot be approved whole", "gmail.com" not in json.dumps(pg.evaluate("window.__saved['desk/privacy'].domains")))
+    ok("gmail.com cannot be approved whole", "gmail.com" not in json.dumps(pg.evaluate("(window.__saved['desk/privacy']||{}).domains||[]")))
     # no list yet: folders desks start closed, whole-inbox desks keep working but private words are still caught
     pg=page(b,"folders",None); ok("no list yet: only the organization shows", "Corinne" not in pg.inner_text("#fresh") and not leaks(pg,SECRETS), leaks(pg,SECRETS))
     pg=page(b,"scan",None); t=pg.inner_text("#fresh"); pr=json.dumps(pg.evaluate("window.__prompts"))
     ok("whole-inbox desk: no strip, mail shows", pg.locator("#flow").is_hidden() and "Corinne" in t); ok("whole-inbox desk: private words stay out", "Marlow" not in t+pr)
+    # the sender list (Ryan): drafting only for approved senders, a queue for new ones, restricted kept as fingerprints
+    import hashlib
+    fp=lambda a: "s-"+hashlib.sha256(a.encode()).hexdigest()[:32]
+    def page2(flow, privacy, senders, auto="approved"):
+        pg=b.new_page(viewport={"width":1400,"height":1000}); pg.on("pageerror", lambda e: errs.append(str(e)))
+        c=cfg(flow); c["mail"]["autoDraft"]=auto
+        items=[dict(ITEMS[1], **{"from":"corinne@brightwater.example"}), {"id":"k3","who":"Noor Vendor","from":"noor@vendor.example","inbox":"center","action":"reply","priority":2,"received":"2026-01-02","subject":"Quote for the sign","ask":"Approve the quote.","screened":True,"link":"https://outlook.office365.com/k3","status":"open"}]
+        j=lambda v: json.dumps(v).replace('"__AT__"','new Date().toISOString()')
+        pg.add_init_script("window.__cfg=%s;window.__privacy=%s;window.__items=%s;window.__inbox=%s;window.__senders=%s;" % (j(c), j(privacy), j(items), j([CLIENT,COURT,WORK,NEWB,msg("AAA5","Corinne Mallory","corinne@spoof.example","April recording","Pay now")]), j(senders)))
+        pg.goto(U); pg.wait_for_timeout(3000); return pg
+    S={fp("corinne@brightwater.example"):{"email":"corinne@brightwater.example","name":"Corinne Mallory","status":"approved","by":"history"},
+       fp("zelda.q@gmail.example"):{"status":"restricted","by":"owner"}}
+    pg=page2("scan",{"mode":"words","domains":[],"senders":[],"words":[]},S)
+    pg.click("#rail button:has-text('Waiting')"); pg.wait_for_timeout(400)
+    t=pg.inner_text("#list"); ok("approved sender's card has no 'not approved' note", "Pick a Tuesday" in t and t.count("No draft: sender not approved yet")==1, t.replace("\n"," | ")[:300])
+    saved=pg.evaluate("window.__saved"); pend=[k for k,v in saved.items() if k.startswith("senders/") and v.get("status")=="pending"]
+    ok("new Outlook senders are queued as pending", fp("noor@vendor.example") in [k.split("/")[1] for k in pend] and fp("sam@center.example") not in [k.split("/")[1] for k in pend], pend)
+    ok("a restricted sender is never queued again", "senders/"+fp("zelda.q@gmail.example") not in saved)
+    ok("a display name is not an address", fp("corinne@spoof.example") in [k.split("/")[1] for k in pend])
+    pg.locator("#list .card:has-text('Quote for the sign') >> text=Restrict").click(); pg.wait_for_timeout(500)
+    r=pg.evaluate("window.__saved")["senders/"+fp("noor@vendor.example")]
+    ok("restricting keeps only the fingerprint", r.get("status")=="restricted" and "noor" not in json.dumps(r), r)
+    pg.screenshot(path="/tmp/s-waiting.png")
+    pg=page2("folders",AP,S)
+    saved=pg.evaluate("window.__saved"); p2=[v for k,v in saved.items() if k.startswith("senders/")]
+    ok("approved-only desk queues new senders without a name or address", p2 and all(not v.get("email") and not v.get("name") for v in p2), p2)
+    ok("an approved person shows even when the desk shows approved senders only", "Corinne" in pg.inner_text("#fresh"))
+    pg.click("#rail button:has-text('Waiting')"); pg.wait_for_timeout(300); pg.click("#snd-q button:has-text('Review')"); pg.wait_for_timeout(200)
+    q=pg.inner_text("#snd-q"); ok("the queue shows a count and links, no names", "New sender" in q and "Noor" not in q and "Zelda" not in q, q.replace("\n"," | ")[:200])
+    pg.screenshot(path="/tmp/s-queue.png")
+    pg=page2("scan",{"mode":"words","domains":[],"senders":[],"words":[]},S,auto="off")
+    ok("with drafting off, no draft notes", "No draft" not in pg.inner_text("body"))
 print("ERRORS:", errs)

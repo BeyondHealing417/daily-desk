@@ -818,6 +818,17 @@ dialog#palette{ border-radius:20px;background:var(--pop);border-color:var(--edge
 .setmail .set-row{ flex-wrap:wrap } .set-lists{ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px }
 @media (max-width:900px){ .set-lists{ grid-template-columns:minmax(0,1fr) } }
 @media (max-width:720px){ .fl-steps{ grid-template-columns:repeat(2,minmax(0,1fr)) } .fl-list time{ display:none } .fl-list li{ grid-template-columns:minmax(0,1fr) auto } }
+
+/* ---------- the sender list ---------- */
+.snd-q{ margin-bottom:14px }
+.snd-head{ display:flex;align-items:center;gap:12px } .snd-head > div{ flex:1;min-width:0 }
+.snd-head b{ display:block;font-weight:500 } .snd-head small{ display:block;color:var(--muted);font-size:12.5px;margin-top:2px }
+.snd-list{ list-style:none;margin:10px 0 0;padding:0;display:grid;gap:2px;max-height:420px;overflow-y:auto }
+.snd-list li{ display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:11px } .snd-list li:hover{ background:var(--g-tile) }
+.snd-list li > div:first-child{ flex:1;min-width:0 } .snd-list b{ display:block;font-weight:500;font-size:13.5px;overflow-wrap:anywhere } .snd-list small{ display:block;color:var(--muted);font-size:12.5px;overflow-wrap:anywhere }
+.snd-list .acts{ display:flex;gap:6px;flex:none }
+.set-snd input[type=search]{ width:100%;margin:6px 0 4px;padding:8px 11px }
+.nodraft{ margin-top:4px;font-size:12.5px;color:var(--muted) }
 </style>
 </head>
 <body>
@@ -920,6 +931,7 @@ dialog#palette{ border-radius:20px;background:var(--pop);border-color:var(--edge
 
     <section class="page" id="pg-mail" data-page="mail" hidden>
       <div class="phead"><h1>Waiting on you</h1><p>Every thread where someone is waiting for a reply, a decision or a time from you.</p></div>
+      <section class="pane snd-q" id="snd-q" aria-label="New senders" hidden></section>
       <section class="pane" id="sec-waiting">
         <div class="seg" id="acts" role="group" aria-label="Filter by what is needed"></div>
         <div class="chips" id="people" role="group" aria-label="Filter by person"></div>
@@ -1034,6 +1046,8 @@ dialog#palette{ border-radius:20px;background:var(--pop);border-color:var(--edge
         </div>
         <p class="fine">Never put a client on these lists. Clients are protected by being left off.</p>
         <button class="btn main" id="set-pv-save" type="button">Save lists</button>
+        <div class="set-row"><div><b>Claude drafts replies for</b><small>The morning sweep drafts replies only to senders you approved, by exact address. Drafts are never sent.</small></div><div class="seg sm" id="set-draft" role="group" aria-label="Claude drafts replies for"></div></div>
+        <div class="set-snd" id="set-snd"></div>
       </section>
       <section class="pane">
         <header><h2>Signatures</h2></header>
@@ -1140,6 +1154,7 @@ function deskMain(){
     }
     c.appendChild(r1);
     c.appendChild(el("div", "ask", it.masked || it.sensitive ? "Details kept off the board. Open the email to read it." : (it.ask || "")));
+    var why = sndCardNote(it); if (why) c.appendChild(el("div", "nodraft", why));
     var r2 = el("div", "row");
     if (it.subject) r2.appendChild(el("span", "sub", it.subject));
     var due = parseDay(it.due);
@@ -1149,6 +1164,7 @@ function deskMain(){
     var d = safeUrl(it.draftLink), l = safeUrl(it.link);
     if (d) acts.appendChild(link("Open draft", d, "btn main"));
     if (l) acts.appendChild(link("Open email", l, d ? "btn" : "btn main"));
+    if (!done && it.from && CONFIG.mail.autoDraft === "approved") sndButtons(it.from, acts, it.masked ? "" : it.who);
     if (!it.masked) acts.appendChild(copyBtn({ who: it.who, org: it.org, inbox: it.inbox, subject: it.subject, received: it.received, ask: it.ask,
       due: it.due, link: l, draftLink: d, sidebarFirst: done ? "" : it.sidebarFirst, sensitive: !!it.sensitive }, c));
     var tray = null;
@@ -1378,6 +1394,7 @@ function deskMain(){
     }).sort(function(a, b){
       return (a.priority || 3) - (b.priority || 3) || String(a.received).localeCompare(String(b.received));
     });
+    renderSnd();
     var box = $("list"); clear(box);
     if (!open.length){
       box.appendChild(el("div", "empty", state.loaded
@@ -1613,7 +1630,9 @@ function deskMain(){
     oin.forEach(function(m){
       var at = new Date(m.receivedDateTime), from = String(m.sender || "");
       if (isNaN(at) || (sortSt && at <= sortSt) || ME.test(from)) return;
-      if (NOISE.test(from)){ noise++; return; }
+      if (NOISE.test(from) && sndStatus(from) !== "approved"){ noise++; return; }   /* an approved sender is never noise */
+      var sst = sndStatus(from);
+      if (sst === "unknown") sndQueue(from, m.senderName || "", m.webLink); else if (sst === "approved") sndBackfill(from, m.senderName);
       var hit = known["center|" + norm(m.subject)];
       if (hit && hit.status === "done" && hit.doneAt && at <= new Date(hit.doneAt)) return;
       push({ addr: from, msgId: typeof m.id === "string" ? m.id : "", key: "c|" + (m.id || m.webLink || m.subject), inbox: "center", who: String(m.senderName || from), subject: String(m.subject || "(no subject)"),
@@ -1622,7 +1641,7 @@ function deskMain(){
     harvest(live.raw.gIn, isGThread).forEach(function(t){
       var m = t.messages[t.messages.length - 1] || {}, from = String(m.sender || "");
       if (!from || ME.test(from)) return;
-      if (NOISE.test(from)){ noise++; return; }
+      if (NOISE.test(from) && sndStatus(from) !== "approved"){ noise++; return; }   /* an approved sender is never noise */
       var at = m.date ? new Date(m.date) : null;
       if (at && isNaN(at)) at = null;
       if (at && st && at <= st) return;
@@ -1725,11 +1744,7 @@ function deskMain(){
     var acts = el("div", "acts");
     sortButtons(f, acts);
     if (f.link) acts.appendChild(link("Open email", f.link, acts.firstChild ? "btn" : "btn main"));
-    if (f.show === "none" && pv.loaded && cleanEmail(f.addr)){
-      var ap = el("button", "btn", "Not a client: show this sender"); ap.type = "button"; ap.title = "Only for people who are not clients. Their email will show on your desk from now on.";
-      ap.addEventListener("click", function(){ ap.disabled = true; approveSender(f); });
-      acts.appendChild(ap);
-    }
+    if (pv.loaded && cleanEmail(f.addr) && (f.show === "none" || CONFIG.mail.autoDraft === "approved")) sndButtons(f.addr, acts, f.show === "none" ? "" : f.who);
     if (f.show === "all") acts.appendChild(copyBtn({ who: f.who, inbox: f.inbox, subject: f.subject,
       received: f.at ? f.at.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "",
       ask: t && !t.sensitive ? t.line : "", snippet: t && t.sensitive ? "" : f.snippet, link: f.link, sensitive: !!(t && t.sensitive) }, c));
@@ -2245,7 +2260,14 @@ function deskMain(){
     var extra = strs(pv.doc.words).map(function(w){ return w.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); });
     pv.re = new RegExp(PV_WORDS + (extra.length ? "|" + extra.join("|") : ""), "i");
   }
-  function approvedAddr(a){ var c = canonAddr(a); return !!c && (pv.senders[c] === 1 || pv.domains[mailDomain(c)] === 1); }
+  /* the sender list decides first: restricted is never shown, approved always is; then the lists in desk/privacy */
+  function approvedAddr(a){
+    var c = canonAddr(a); if (!c) return false;
+    var st = sndStatus(a);
+    if (st === "restricted" || (st === "wait" && pvMode() === "approved")) return false;
+    if (st === "approved") return true;
+    return pv.senders[c] === 1 || pv.domains[mailDomain(c)] === 1;
+  }
   function privateWords(text){ return !pv.re || pv.re.test(String(text || "")); }
   /* "all": show it. "sender": say who, nothing else. "none": say only that there is a message. Unsure means none. */
   function screenMail(addr, text){
@@ -2301,12 +2323,6 @@ function deskMain(){
     state.db.doc("desk/privacy").set(d).then(function(){ setPrivacy(d); if (done) done(); },
       function(){ showNote("That change did not save. Check your connection and try again."); });
   }
-  function approveSender(f){
-    var a = cleanEmail(f.addr); if (!a) return;
-    savePrivacy({ senders: strs(pv.doc.senders).filter(function(x){ return canonAddr(x) !== canonAddr(a); }).concat([a]) }, function(){
-      renderMailSet(); toast({ text: "This sender's email now shows on your desk. Change it any time in Settings.", ms: 5000 });
-    });
-  }
 
   /* ---------- sorting into folders: for people who file mail first and work it in one run ---------- */
   var flow = { open: "" };
@@ -2346,7 +2362,9 @@ function deskMain(){
     if (pvMode() === "approved"){
       L.push("- Work only on mail from these senders. Leave everyone else's where it is, unopened. Tell me only how many you left.");
       L.push("  Organizations: " + Object.keys(pv.domains).join(", "));
-      L.push("  People: " + (Object.keys(pv.senders).length ? strs(pv.doc.senders).concat(state.people.map(function(p){ return p.email; })).join(", ") : "none"));
+      var ppl = strs(pv.doc.senders).concat(state.people.map(function(p){ return p.email; }), sndList("approved").map(function(d){ return d.email; })).filter(Boolean);
+      L.push("  People: " + (ppl.length ? ppl.join(", ") : "none"));
+      L.push("  Never work on mail from a sender I have restricted, even if their organization is listed above. The desk keeps restricted senders only as SHA-256 fingerprints in its senders list.");
     }
     L.push("- Whoever sent it, if a message involves a client, a patient, a therapy session, a court or records request, or anyone's health: do not draft, do not summarize, do not file it in my notes and do not make a task. Leave it in the folder and count it.");
     L.push("- Never put a client's name in your report.");
@@ -2456,8 +2474,9 @@ function deskMain(){
     [["approved", "Approved senders only"], ["words", "Everyone, minus private words"]].forEach(function(o){ b.appendChild(segBtn(o[1], pvMode() === o[0], function(){ savePrivacy({ mode: o[0] }, renderMailSet); })); });
     placeThumb(b);
     $("set-pv-d").value = strs(pv.doc.domains).join("\n"); $("set-pv-s").value = strs(pv.doc.senders).join("\n"); $("set-pv-w").value = strs(pv.doc.words).join("\n");
-    $("set-pv-own").textContent = "Always approved: " + (ownDomains().join(", ") || "no one yet") + ", and the people on your Sidebar list.";
+    $("set-pv-own").textContent = "Always approved: " + (ownDomains().join(", ") || "no one yet") + ", the people on your Sidebar list, and every sender you approve.";
     $("set-pv-save").disabled = !state.db || !pv.loaded;
+    renderSndSet();
   }
   $("set-pv-save").addEventListener("click", function(){
     function lines(id){ return $(id).value.split(/[\n,;]+/).map(function(x){ return x.trim(); }).filter(Boolean); }
@@ -2465,6 +2484,185 @@ function deskMain(){
     if (bad.length){ toast({ text: "Not saved. Check: " + bad.slice(0, 3).join(", ") + ". Organizations are domains like example.org, and shared ones like gmail.com can't be approved whole.", tone: "warn", ms: 9000 }); return; }
     savePrivacy({ domains: d.map(cleanDomain), senders: s.map(cleanEmail), words: lines("set-pv-w") }, function(){ renderMailSet(); toast({ text: "Saved.", ms: 2000 }); });
   });
+
+  /* ---------- the sender list: who may be shown, and who Claude may draft for ----------
+     One document per sender, senders/{id}, where id is "s-" and the first 32 hex characters of the
+     SHA-256 of the lowercase address. Matching is always on the exact address, never a display name.
+       approved    shown, and the sweep may draft a reply (when drafting is turned on)
+       pending     new: shown only as the desk's privacy setting allows, never drafted, waiting for a decision
+       restricted  never shown, never drafted, never asked about again. Its document keeps no address or
+                   name, only the fingerprint, so the list can't be read as a list of clients.
+     Only the person's own click approves or restricts. The page and the sweep may only add someone as pending. */
+  var snd = { loaded: false, failed: false, byId: {}, ids: {}, hashing: {}, queued: {}, open: false, q: "" };
+  function sndOn(){ return CONFIG.mail.autoDraft === "approved" || pvMode() === "approved"; }
+  function hex(buf){ return Array.prototype.map.call(new Uint8Array(buf), function(b){ return ("0" + b.toString(16)).slice(-2); }).join(""); }
+  /* the fingerprint is computed once per address and kept; until it is ready the sender counts as unknown */
+  function sndId(addr){
+    var a = cleanEmail(addr); if (!a) return "";
+    if (snd.ids[a]) return snd.ids[a];
+    if (!snd.hashing[a] && window.crypto && crypto.subtle && window.TextEncoder){
+      snd.hashing[a] = 1;
+      crypto.subtle.digest("SHA-256", new TextEncoder().encode(a)).then(function(b){
+        snd.ids[a] = "s-" + hex(b).slice(0, 32);
+        clearTimeout(snd.t); snd.t = setTimeout(function(){ if (live.started) queueProcess(); render(); }, 60);
+      }, function(){});
+    }
+    return "";
+  }
+  /* "approved", "pending", "restricted", "unknown", or "wait" while the fingerprint is being made */
+  function sndStatus(addr){
+    if (!snd.loaded || !cleanEmail(addr)) return "wait";
+    var id = sndId(addr); if (!id) return "wait";
+    var d = snd.byId[id];
+    return d && (d.status === "approved" || d.status === "pending" || d.status === "restricted") ? d.status : "unknown";
+  }
+  function sndLoad(docs, failed){
+    snd.byId = {}; snd.failed = !!failed; snd.loaded = !failed;
+    (docs || []).forEach(function(d){ if (d && /^s-[0-9a-f]{32}$/.test(d.id)) snd.byId[d.id] = d; });
+    if (failed) showNote("The desk could not read your sender list, so no one counts as approved. Reopen the desk to try again.");
+    if (pv.loaded) setPrivacy(pv.doc); else render();
+  }
+  function sndList(status){
+    return Object.keys(snd.byId).map(function(k){ return snd.byId[k]; }).filter(function(d){ return !status || d.status === status; });
+  }
+  /* new senders wait for a decision; nothing already in the list is ever changed here */
+  function sndQueue(addr, name, link){
+    if (!state.db || !snd.loaded || !sndOn()) return;
+    var a = cleanEmail(addr); if (!a || isMine(a) || ownDomains().indexOf(mailDomain(a)) > -1) return;
+    var id = sndId(a); if (!id || snd.byId[id] || snd.queued[id]) return;
+    snd.queued[id] = 1;
+    /* with approved senders only, someone new may be a client: keep only the fingerprint and a link, never a name or address */
+    var open = pvMode() !== "approved";
+    var d = { email: open ? a : "", name: open ? String(name || "").replace(/<[^>]*>/g, "").trim().slice(0, 120) : "", link: open ? "" : safeUrl(link) || "",
+              status: "pending", why: "new sender", by: "page", firstSeen: new Date().toISOString(), decidedAt: "" };
+    state.db.doc("senders/" + id).set(d).then(function(){ snd.byId[id] = Object.assign({ id: id }, d); render(); }, function(){ delete snd.queued[id]; });
+  }
+  function sndDecide(addr, status, opts){
+    opts = opts || {};
+    var a = cleanEmail(addr), id = a ? (snd.ids[a] || "") : (opts.id || "");
+    if (status === "approved" && !a && pvMode() === "approved") a = "";   /* approved from the queue: the address is filled in when their mail next arrives */
+    if (!state.db || !id){ toast({ text: "That did not save: the desk is still getting ready. Try again in a moment.", tone: "warn" }); return; }
+    var before = snd.byId[id] ? JSON.parse(JSON.stringify(snd.byId[id])) : null;
+    var d = status === "restricted"
+      ? { status: "restricted", by: "owner", why: "restricted by you", decidedAt: new Date().toISOString() }
+      : { email: a || (before && before.email) || "", name: (before && before.name) || opts.name || "", link: status === "pending" && before ? before.link || "" : "", status: status, by: "owner",
+          why: status === "approved" ? "approved by you" : "back to waiting", firstSeen: (before && before.firstSeen) || new Date().toISOString(), decidedAt: new Date().toISOString() };
+    state.db.doc("senders/" + id).set(d).then(function(){
+      snd.byId[id] = Object.assign({ id: id }, d); if (pv.loaded) setPrivacy(pv.doc); else render();
+      var label = status === "approved" ? "Approved. Their mail shows on your desk" + (CONFIG.mail.autoDraft === "approved" ? " and Claude may draft replies to them." : ".")
+                : status === "restricted" ? "Restricted. The desk keeps no name or address for them, only a fingerprint." : "Back to waiting.";
+      if (opts.quiet) return;
+      toast({ text: label, ms: 6000, action: { label: "Undo", run: function(){
+        (before ? state.db.doc("senders/" + id).set(stripId(before)) : state.db.doc("senders/" + id).set({ email: pvMode() === "approved" ? "" : a, name: "", link: "", status: "pending", why: "new sender", by: "page", firstSeen: new Date().toISOString(), decidedAt: "" }))
+          .then(function(){ snd.byId[id] = before || { id: id, email: a, status: "pending" }; if (pv.loaded) setPrivacy(pv.doc); else render(); }, function(){ showNote("The undo did not save. Change it in Settings."); });
+      } } });
+    }, function(){ showNote("That decision did not save. Check your connection and try again."); });
+  }
+  function stripId(d){ var o = {}; Object.keys(d).forEach(function(k){ if (k !== "id") o[k] = d[k]; }); return o; }
+  /* Approve and Restrict, wherever a sender can be decided */
+  function sndButtons(addr, acts, name){
+    var st = sndStatus(addr);
+    if (!(st === "pending" || st === "unknown") || !state.db) return;
+    var ap = el("button", "btn", "Approve sender"); ap.type = "button";
+    ap.title = "Only for people who are not clients. Their email will show on your desk" + (CONFIG.mail.autoDraft === "approved" ? ", and Claude may draft replies to them." : ".");
+    ap.addEventListener("click", function(){ ap.disabled = true; sndDecide(addr, "approved", { name: name }); });
+    var rs = el("button", "btn line", "Restrict"); rs.type = "button";
+    rs.title = "For clients, and anyone Claude should never draft for. The desk keeps no name or address for them.";
+    rs.addEventListener("click", function(){ rs.disabled = true; sndDecide(addr, "restricted"); });
+    acts.appendChild(ap); acts.appendChild(rs);
+  }
+  function sndIdButtons(id, acts){
+    var ap = el("button", "btn", "Approve sender"); ap.type = "button"; ap.title = "Only for people who are not clients.";
+    ap.addEventListener("click", function(){ ap.disabled = true; sndDecide("", "approved", { id: id }); });
+    var rs = el("button", "btn line", "Restrict"); rs.type = "button"; rs.title = "For clients, and anyone Claude should never draft for.";
+    rs.addEventListener("click", function(){ rs.disabled = true; sndDecide("", "restricted", { id: id }); });
+    acts.appendChild(ap); acts.appendChild(rs);
+  }
+  /* an approved sender saved by fingerprint alone gets their address once their mail shows up */
+  function sndBackfill(addr, name){
+    var a = cleanEmail(addr), id = a && snd.ids[a], d = id && snd.byId[id];
+    if (!d || d.status !== "approved" || d.email || !state.db) return;
+    var n = stripId(d); n.email = a; n.name = n.name || String(name || "").slice(0, 120);
+    state.db.doc("senders/" + id).set(n).then(function(){ snd.byId[id] = Object.assign({ id: id }, n); }, function(){});
+  }
+  /* on a waiting card: why there is no draft */
+  function sndCardNote(it){
+    if (CONFIG.mail.autoDraft !== "approved" || it.status === "done" || safeUrl(it.draftLink) || !it.from) return "";
+    var st = sndStatus(it.from);
+    return st === "approved" ? "" : st === "restricted" ? "No draft: this sender is restricted." : st === "wait" ? "" : "No draft: sender not approved yet.";
+  }
+
+  /* the queue on the Waiting page: opened on purpose, never shown on its own */
+  function renderSnd(){
+    var box = $("snd-q"); if (!box) return;
+    var pend = sndList("pending").sort(function(a, b){ return String(b.firstSeen).localeCompare(String(a.firstSeen)); });
+    box.hidden = !sndOn() || !pend.length; clear(box); if (box.hidden) return;
+    var head = el("div", "snd-head");
+    head.appendChild(el("div", "", ""));
+    head.firstChild.appendChild(el("b", "", pend.length + (pend.length === 1 ? " new sender" : " new senders") + " waiting for a decision"));
+    head.firstChild.appendChild(el("small", "", "Approve people who are not clients. Restrict clients and anyone Claude should never draft for."));
+    var t = el("button", "btn", snd.open ? "Hide" : "Review"); t.type = "button"; t.setAttribute("aria-expanded", snd.open ? "true" : "false");
+    t.addEventListener("click", function(){ snd.open = !snd.open; renderSnd(); });
+    head.appendChild(t); box.appendChild(head);
+    if (!snd.open) return;
+    var ul = el("ul", "snd-list");
+    pend.slice(0, 50).forEach(function(d){
+      var li = el("li"), w = el("div");
+      if (d.email){ w.appendChild(el("b", "", d.name || d.email)); if (d.name) w.appendChild(el("small", "", d.email)); }
+      else { w.appendChild(el("b", "", "New sender")); w.appendChild(el("small", "", "First seen " + (parseDay(d.firstSeen) ? shortDay(parseDay(d.firstSeen)) : "recently") + ". Open the email to see who it is.")); }
+      li.appendChild(w);
+      var acts = el("div", "acts");
+      if (safeUrl(d.link)) acts.appendChild(link("Open email", safeUrl(d.link), "btn line"));
+      if (d.email) sndButtons(d.email, acts, d.name); else sndIdButtons(d.id, acts);
+      li.appendChild(acts);
+      ul.appendChild(li);
+    });
+    box.appendChild(ul);
+    if (pend.length > 50) box.appendChild(el("p", "fine", "Showing the newest 50. The rest are in Settings."));
+  }
+  /* Settings: the whole list, searchable, any decision can be changed */
+  function renderSndSet(){
+    var box = $("set-snd"); if (!box) return;
+    clear(box);
+    var a = $("set-draft"); if (a){
+      clear(a);
+      [["off", "Off"], ["approved", "Approved senders"]].forEach(function(o){ a.appendChild(segBtn(o[1], (CONFIG.mail.autoDraft === "approved" ? "approved" : "off") === o[0], function(){ saveMailSetting("autoDraft", o[0]); })); });
+      placeThumb(a);
+    }
+    var all = sndList(), res = all.filter(function(d){ return d.status === "restricted"; }).length;
+    var q = el("input"); q.type = "search"; q.placeholder = "Search approved and waiting senders"; q.value = snd.q; q.setAttribute("aria-label", "Search senders");
+    q.addEventListener("input", function(){ snd.q = q.value; renderSndSet(); var n = $("set-snd").querySelector("input"); if (n){ n.focus(); n.setSelectionRange(n.value.length, n.value.length); } });
+    box.appendChild(q);
+    box.appendChild(el("p", "fine", all.filter(function(d){ return d.status === "approved"; }).length + " approved, " + all.filter(function(d){ return d.status === "pending"; }).length + " waiting, " + res + " restricted. Restricted senders are kept only as fingerprints, so they can't be listed here."));
+    var term = snd.q.trim().toLowerCase(), ul = el("ul", "snd-list");
+    all.filter(function(d){ return d.status !== "restricted" && d.email && (!term || String(d.email).indexOf(term) > -1 || String(d.name || "").toLowerCase().indexOf(term) > -1); })
+      .sort(function(x, y){ return String(x.email).localeCompare(String(y.email)); }).slice(0, 80).forEach(function(d){
+        var li = el("li"), w = el("div");
+        w.appendChild(el("b", "", d.name || d.email)); w.appendChild(el("small", "", (d.name ? d.email + ". " : "") + (d.status === "approved" ? "Approved" : "Waiting")));
+        li.appendChild(w);
+        var acts = el("div", "acts");
+        if (d.status === "approved"){
+          var back = el("button", "btn line", "Remove approval"); back.type = "button";
+          back.addEventListener("click", function(){ sndDecide(d.email, "pending"); });
+          var rs = el("button", "btn line", "Restrict"); rs.type = "button";
+          rs.addEventListener("click", function(){ sndDecide(d.email, "restricted"); });
+          acts.appendChild(back); acts.appendChild(rs);
+        } else sndButtons(d.email, acts, d.name);
+        li.appendChild(acts); ul.appendChild(li);
+      });
+    box.appendChild(ul);
+  }
+  function saveMailSetting(key, v){
+    if (!state.db) return;
+    state.db.doc("desk/config").get().then(function(s){
+      var c = s && s.exists ? s.data() : null; if (!c) throw new Error("no settings");
+      c = JSON.parse(JSON.stringify(c)); c.mail = c.mail || {}; c.mail[key] = v;
+      return state.db.doc("desk/config").set(c);
+    }).then(function(){
+      CONFIG.mail[key] = v; store("desk.config", CONFIG);
+      if (pv.loaded) setPrivacy(pv.doc); renderMailSet(); renderSndSet();
+    }).catch(function(){ showNote("That change did not save. Check your connection and try again."); });
+  }
 
   /* ---------- shell: pages, rail, settings, toasts, status, quick actions ---------- */
   var ICON = {"grid": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/>", "target": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/>", "shield": "<path d=\"M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3z\"/>", "check": "<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"4\"/><path d=\"M8 12.5l3 3 5-6\"/>", "inbox": "<path d=\"M3 13l3-8h12l3 8v6H3v-6z\"/><path d=\"M3 13h5l1.5 3h5L16 13h5\"/>", "clock": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>", "archive": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"5\" rx=\"1.5\"/><path d=\"M5 9v10h14V9M10 13h4\"/>", "calendar": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2.5\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/>", "pen": "<path d=\"M4 20l1-5L16 4l4 4L9 19l-5 1z\"/><path d=\"M14 6l4 4\"/>", "flag": "<path d=\"M5 21V4M5 4h12l-2 4 2 4H5\"/>", "server": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"7\" rx=\"2\"/><rect x=\"3\" y=\"13\" width=\"18\" height=\"7\" rx=\"2\"/><path d=\"M7 7.5h.01M7 16.5h.01\"/>", "info": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v6M12 7.5h.01\"/>", "search": "<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M20 20l-3.5-3.5\"/>", "refresh": "<path d=\"M20 12a8 8 0 1 1-2.6-5.9\"/><path d=\"M20 4v5h-5\"/>", "plane": "<path d=\"M21 3L3 10.5l7 2.5 2.5 7L21 3z\"/><path d=\"M10 13l4-4\"/>", "external": "<path d=\"M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5\"/>", "plus": "<path d=\"M12 5v14M5 12h14\"/>", "mail": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2.5\"/><path d=\"M3 8l9 6 9-6\"/>"};
@@ -2760,6 +2958,8 @@ function deskMain(){
       if (wme) bits.push(wme + (wme === 1 ? " person is" : " people are") + " waiting on you for a to-do");
       var nplay = typeof inPlay === "function" ? inPlay().length : 0;
       if (nplay) bits.push(nplay + " in play");
+      var nsnd = sndOn() ? sndList("pending").length : 0;
+      if (nsnd) bits.push(nsnd + (nsnd === 1 ? " new sender" : " new senders") + " to review");
       var chosenNow = todayList();
       if (chosenNow.length) bits.push(chosenNow.filter(function(t){ return t.done; }).length + " of " + chosenNow.length + " chosen for today done");
     }
@@ -4746,6 +4946,9 @@ function deskMain(){
         render();
         if (live.started && live.last) queueProcess();
       }, function(){ clearTimeout(timer); state.loaded = true; render(); showNote("The item list stopped loading. Reopen the page to try again."); });
+      db.collection("senders").onSnapshot(function(snap){
+        sndLoad(snap.docs.map(function(s){ var o = { id: s.id }, d = s.data() || {}; Object.keys(d).forEach(function(k){ o[k] = d[k]; }); return o; }));
+      }, function(){ sndLoad([], true); });
       db.doc("desk/privacy").onSnapshot(function(snap){ setPrivacy(snap.exists ? snap.data() : null); }, function(){ setPrivacy(null, true); });
       db.doc("desk/people").onSnapshot(function(snap){
         var d = snap.exists ? snap.data() : null;
@@ -4795,7 +4998,7 @@ var CONFIG_DEFAULTS = {
   gmail: { address: "", describe: "my Beyond Healing Institute inbox in Gmail", adsLabelId: "" },
   eosSheet: { id: "", rocksRange: "Q4 Rocks!A13:D30", ownerMatch: "" },
   todo: { server: "Connectbeyondhealing MCP", mineMatch: "" },
-  mail: { flow: "scan", replyFolder: "Claude - Draft Reply", replyFolderId: "", contextFolder: "Claude - Inform Vault", contextFolderId: "" },
+  mail: { flow: "scan", replyFolder: "Claude - Draft Reply", replyFolderId: "", contextFolder: "Claude - Inform Vault", contextFolderId: "", autoDraft: "off" },
   ghlBcc: "",
   team: ["Bridger", "Jen", "Ryan", "Talita", "Caleb"],
   writingRules: ""

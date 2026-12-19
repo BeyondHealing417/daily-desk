@@ -288,6 +288,8 @@
       bits.push(open.length ? open.length + " waiting on you" : "Nothing is waiting on you");
       if (drafts.length) bits.push(drafts.length + (drafts.length === 1 ? " draft" : " drafts") + " ready to send");
       if (live.fresh.length) bits.push(live.fresh.length + " new");
+      var nsnd = sndOn() ? sndList("pending").length : 0;
+      if (nsnd) bits.push(nsnd + (nsnd === 1 ? " new sender" : " new senders") + " to review");
       var chosenNow = todayList();
       if (chosenNow.length) bits.push(chosenNow.filter(function(t){ return t.done; }).length + " of " + chosenNow.length + " chosen for today done");
     }

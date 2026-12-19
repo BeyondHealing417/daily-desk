@@ -24,6 +24,7 @@
     gmail: { address: "bridger.f@institute.example", adsLabelId: "Label_1" }, todo: { server: "Connectbeyondhealing MCP", mineMatch: "bridger" }, eosSheet: { id: "SHEET", ownerMatch: "bridger" } };
   if (window.__cfg) Object.keys(window.__cfg).forEach(function(k){ docs["desk/config"][k] = window.__cfg[k]; });
   if (window.__privacy) docs["desk/privacy"] = window.__privacy;
+  if (window.__senders) Object.keys(window.__senders).forEach(function(k){ docs["senders/" + k] = window.__senders[k]; });
   if (window.__items) items = window.__items;
   window.__saved = {}; window.__prompts = [];
   var subs = [];
@@ -35,7 +36,9 @@
       set: function(d){ docs[path] = d; window.__saved[path] = d; window.__writes.push(["set", path]); return Promise.resolve(); },
       update: function(patch){ var id = path.split("/")[1]; items.forEach(function(i){ if (i.id === id) Object.keys(patch).forEach(function(k){ i[k] = patch[k]; }); }); window.__writes.push(["update", path, patch]); fire(); return Promise.resolve(); }
     }; },
-    collection: function(){ return { onSnapshot: function(cb){ subs.push(cb); setTimeout(fire, 30); } }; }
+    collection: function(name){
+      if (name && name !== "items") return { onSnapshot: function(cb){ setTimeout(function(){ cb({ docs: Object.keys(docs).filter(function(k){ return k.indexOf(name + "/") === 0; }).map(function(k){ return { id: k.slice(name.length + 1), data: function(){ return docs[k]; } }; }), metadata: { fromCache: false } }); }, 30); } };
+      return { onSnapshot: function(cb){ subs.push(cb); setTimeout(fire, 30); } }; }
   };
   function fire(){ subs.forEach(function(cb){ cb({ docs: items.map(function(i){ return { id: i.id, data: function(){ return i; } }; }), metadata: { fromCache: false } }); }); }
   var lists = { connected: true, canEdit: true, asOf: Date.now(), syncError: null, read: { synced: true, waitedMs: 0, current: true }, lists: [
