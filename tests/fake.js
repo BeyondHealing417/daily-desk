@@ -24,6 +24,7 @@
     gmail: { address: "bridger.f@institute.example", adsLabelId: "Label_1" }, todo: { server: "Connectbeyondhealing MCP", mineMatch: "bridger" }, eosSheet: { id: "SHEET", ownerMatch: "bridger" } };
   if (window.__cfg) Object.keys(window.__cfg).forEach(function(k){ docs["desk/config"][k] = window.__cfg[k]; });
   if (window.__privacy) docs["desk/privacy"] = window.__privacy;
+  if (window.__seedRuns) Object.keys(window.__seedRuns).forEach(function(k){ docs[k] = window.__seedRuns[k]; });
   if (window.__senders) Object.keys(window.__senders).forEach(function(k){ docs["senders/" + k] = window.__senders[k]; });
   if (window.__items) items = window.__items;
   window.__saved = {}; window.__prompts = [];
@@ -124,6 +125,8 @@
   function call(s, t, i){
     window.__calls.push([s, t, i]);
     if (t === "todo_lists") return trLists();
+    if (t === "list_triggers") return window.__noWorkers ? { triggers: [] } : { triggers: [{ id: "trig_mkt", name: "Daily Desk worker: BHI Marketing", enabled: true }, { id: "trig_off", name: "Daily Desk worker: Old", enabled: false }, { id: "trig_x", name: "Morning sweep", enabled: true }] };
+    if (t === "fire_trigger") return { session_id: "cse_test" };
     if (t === "desk_release") return { version: window.__release || "1.0.0", notes: "Test notes for the new version.", publishedAt: "2026-12-19" };
     if (/^todo_(play|stage|step_add|step_edit|step_remove|wait)$/.test(t)) return trTool(t, i);
     if (t.indexOf("eos_") === 0) return fakeEos(t, i);
@@ -172,10 +175,19 @@
   var sample = { json: function(p){
     window.__prompts.push(p);
     window.__samples = (window.__samples || []).concat([p.slice(0, 60)]);
+    if (/You are the voice of/.test(p)) return Promise.resolve(window.__talk || { say: "Two need you. I can hand the recording question to BHI Marketing and add a to-do for Monday.", actions: [
+      { type: "dispatch", project: 0, title: "Answer the April recording question", brief: "Work out which Tuesday in April suits the recording and draft a reply for Bridger to send." },
+      { type: "todo", title: "Confirm the April recording date", due: "2027-01-04" },
+      { type: "compose", from: "center", to: ["corinne@brightwater.example"], subject: "April recording", body: "Tuesday the 6th works." },
+      { type: "dispatch", project: 7, title: "No such project", brief: "x" }] });
     if (/break one to-do into steps/.test(p)) return Promise.resolve(["Write the new CTA line", "Update the page in WordPress", "Tell Milo the change is live [waiting on Milo: confirmation]"]);
     if (/which of his to-dos his email is about/.test(p)) return Promise.resolve([{ todo: 0, mail: 0, kind: "waiting_on_you", reason: "Asks for the campaign dates you owe.", confidence: 0.9 }]);
     return Promise.resolve({ rows: [] }); } };
-  window.__fake = { use: function(n){ return Promise.resolve(n === "db" ? db : n === "mcp" ? mcp : n === "sample" ? sample : null); } };
+  var dict = { cb: {}, onPartial: function(f){ this.cb.p = f; }, onFinal: function(f){ this.cb.f = f; }, onState: function(f){ this.cb.s = f; },
+    start: function(){ var d = this; d.cb.s({ state: "listening" }); setTimeout(function(){ d.cb.f({ text: window.__say || "let's go through my email" }); }, 50); return Promise.resolve(); },
+    stop: function(){ this.cb.s({ state: "idle", reason: "stopped" }); return Promise.resolve(); } };
+  var tts = { speak: function(t){ window.__spoken = (window.__spoken || []).concat([t]); return Promise.resolve(); }, stop: function(){} };
+  window.__fake = { use: function(n){ return Promise.resolve(n === "db" ? db : n === "mcp" ? mcp : n === "sample" ? sample : n === "dictation" ? dict : n === "tts" ? tts : null); } };
 })();
 
 var __rocks = [
