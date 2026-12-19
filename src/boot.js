@@ -129,7 +129,7 @@ function cfgRe(word){
       /* tell the updater which version this desk runs */
       db.doc("desk/meta").get().then(function(m){
         var d = m && m.exists ? m.data() : {};
-        if (!d || d.version !== DESK_VERSION) db.doc("desk/meta").set({ version: DESK_VERSION, seenAt: new Date().toISOString() }).catch(function(){});
+        if (!d || d.version !== DESK_VERSION) db.doc("desk/meta").set({ version: DESK_VERSION, seenAt: new Date().toISOString(), from: d && typeof d.version === "string" ? d.version : "" }).catch(function(){});
       }, function(){});
     }, function(){ clearTimeout(timer); if (!started){ if (valid(cached)) start(cached); else showSetup(db); } });
   }, function(){ clearTimeout(timer); if (!started){ if (valid(cached)) start(cached); else showSetup(null); } });
