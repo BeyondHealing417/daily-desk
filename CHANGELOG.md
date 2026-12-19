@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0 (2026-12-19)
+- Fold cards on Waiting on you: a caret on each card folds it to its top row, with the due date beside the wait. "Fold all" and "Open all" sit beside the filters. The desk remembers each card, and priority 1 cards start open.
+- Pinned cards: a card your sweep marks as pinned sits at the very top of the board, above everything else.
+- Queue: a tile on Overview and a Queue page in the rail show the work you have handed to your projects, in three groups: back to you, running, and queued. Press and hold the tile to move it like any other.
+- One project works on one brief at a time. A second brief for the same project waits in the queue and starts when the one ahead of it reports back, while your desk is open. "Start now" and "Remove" are on every queued brief.
+- Hand off work from the Queue page: choose a project, write the brief, press "Hand off". No new permissions.
+
 ## 1.2.0 (2026-12-19)
 - Talk to your desk: a bar on Overview where you speak or type, Claude answers from what your desk may show, and proposes a plan. Nothing happens until you press "Do these".
 - Hand work to your projects: a plan can send a brief to a project you have trained, through that project's worker task. What comes back shows on Overview.

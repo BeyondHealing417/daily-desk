@@ -46,6 +46,13 @@ Version 1.1.0 adds the `desk/privacy` document and the `senders` list, and needs
 
 Version 1.2.0 adds the talk bar. Its declaration adds `dictation`, `tts` and the `Claude Code Remote` connector (`list_triggers`, `fire_trigger`), so declare before publishing as step 4 says, and tell the person the desk will ask once for the microphone and for that connector. Handing work to a project needs a worker in that project: offer to explain "Workers" in SETUP.md. Without workers the talk bar still answers, adds to-dos and fills the composer.
 
+## Coming to 1.3.0
+
+Version 1.3.0 adds folding cards and the Queue. The declaration does not change. Two optional follow-ups, each done only if the person wants it:
+
+- Workers can now show progress. Add this sentence to each `Daily Desk worker: <project>` task's prompt, before "When you finish": "When you start, merge into runs/<id> the fields status "working" and note (a few plain words on what you are doing, no client details), and update note when you move to a new part of the work." Without it, running work shows as running with no note.
+- To pin a kind of card to the top of Waiting on you (for example a bank's exception notices), add a line to the sweep's prompt naming what to pin, so it writes `pin: true` on those cards. Name it by sender or subject, never by a client.
+
 ## 7. Report
 
 One or two lines: the old and new versions, the notes from the top of CHANGELOG.md, and any connector tools to allow. The installed app picks up the new version by itself; closing and reopening it is enough.

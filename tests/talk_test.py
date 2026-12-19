@@ -48,7 +48,7 @@ with sync_playwright() as p:
     pg.click(".plan >> text=Not now"); pg.wait_for_timeout(200); ok("Not now drops the plan and starts nothing", pg.locator(".plan").count()==0 and not calls(pg,"fire_trigger"))
     # results coming back, and no workers
     pg=page(b, "window.__noWorkers=true;window.__seedRuns={'runs/rabc12345':{project:'BHI Marketing',worker:'trig_mkt',title:'Answer the April recording question',status:'done',sentAt:new Date().toISOString(),doneAt:new Date().toISOString(),summary:'Draft saved in Outlook.',link:'https://outlook.office365.com/d1'}};")
-    t=pg.inner_text("#talk"); ok("a finished run shows with its result", "Done by BHI Marketing" in t and "Draft saved in Outlook" in t, t.replace("\n"," | ")[:200])
+    t=pg.inner_text("#queue-tile"); ok("a finished run shows with its result on the Queue tile", "Back from BHI Marketing" in t and "Draft saved in Outlook" in t, t.replace("\n"," | ")[:200])
     pg.fill("#talk-in","hi"); pg.press("#talk-in","Enter"); pg.wait_for_timeout(700)
     pr=[x for x in pg.evaluate("window.__prompts") if "You are the voice of" in x][-1]; ok("with no workers the prompt lists no projects", '"projects":[]' in pr.replace(" ",""))
 print("ERRORS:", errs)

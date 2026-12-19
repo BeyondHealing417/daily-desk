@@ -137,7 +137,7 @@ input[type=checkbox]:checked::after{ content:"";width:9px;height:5px;border-left
 .seg button[aria-pressed="true"] i,.seg button[aria-selected="true"] i{ background:var(--accent);color:#1b2a25 }
 .seg-thumb{ position:absolute;top:4px;left:0;height:calc(100% - 8px);width:0;border-radius:999px;background:rgba(255,255,255,.2);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.32), 0 4px 12px -4px rgba(0,0,0,.3);transition:transform .5s var(--ease),width .5s var(--ease);pointer-events:none }
-#sec-waiting .seg{ margin-bottom:10px }
+#sec-waiting .acts-row{ margin-bottom:10px }
 
 /* ---------- what the desk is reading ---------- */
 .health{ display:flex;flex-wrap:wrap;gap:6px }
@@ -638,3 +638,39 @@ dialog#palette{ border-radius:20px;background:var(--pop);border-color:var(--edge
 .runs li.s-done{ border-left-color:#8fc3a8 } .runs li.s-blocked,.runs li.s-failed{ border-left-color:var(--crit) } .runs li.s-sent,.runs li.s-sending{ border-left-color:var(--accent) }
 @media (prefers-reduced-motion:no-preference){ .talk-mic.on{ animation:micpulse 1.6s ease-in-out infinite } }
 @keyframes micpulse{ 50%{ box-shadow:0 0 0 10px transparent } }
+
+/* fold cards on Waiting on you */
+.fold-b{ flex:none;width:24px;height:24px;margin:-2px 0 -2px -6px;padding:0;border:0;border-radius:8px;background:transparent;display:grid;place-items:center;color:var(--muted) }
+.fold-b:hover{ background:var(--g-tile) }
+.fold-b svg.i{ width:13px;height:13px;transition:transform .3s var(--ease) }
+.fold-b[aria-expanded=true] svg.i{ transform:rotate(90deg) }
+.card .fold-due{ display:none } .card.folded .fold-due{ display:inline }
+.card.folded > *:not(:first-child){ display:none }
+.card.folded{ padding-top:9px;padding-bottom:9px }
+.tag.pin{ color:var(--accent) }
+.acts-row{ display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap }
+/* the queue */
+.qtile{ display:grid;gap:12px;cursor:pointer }
+.qtile > header,#queue-new > header{ display:flex;align-items:center;justify-content:space-between;gap:10px }
+.qstats{ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px }
+.qstats > div{ padding:10px 12px;border-radius:14px;background:var(--g-inset);display:grid;gap:1px }
+.qstats b{ font-family:var(--display);font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--muted) }
+.qstats span{ font-size:12px;color:var(--muted) }
+.qstats .has b{ color:var(--ink) } .qstats .q-back.has b{ color:var(--accent) }
+.qlist{ list-style:none;margin:0;padding:0;display:grid;gap:4px }
+.qrow{ padding:9px 12px;border-radius:12px;background:var(--g-inset);border-left:2px solid var(--edge);display:grid;gap:8px }
+.qtop{ display:flex;align-items:center;gap:10px;min-width:0 }
+.qtext{ flex:1;min-width:0 } .qtext b{ display:block;font-weight:500;font-size:13.5px;overflow-wrap:anywhere } .qtext small{ display:block;color:var(--muted);font-size:12.5px;overflow-wrap:anywhere }
+.qdot{ flex:none;width:7px;height:7px;border-radius:50%;background:var(--edge) }
+.qrow.q-done{ border-left-color:#8fc3a8 } .qrow.q-done .qdot{ background:#8fc3a8 }
+.qrow.q-need{ border-left-color:var(--crit) } .qrow.q-need .qdot{ background:var(--crit) }
+.qrow.q-running{ border-left-color:var(--accent) } .qrow.q-running .qdot{ background:var(--accent);animation:qpulse 1.6s ease-in-out infinite }
+@keyframes qpulse{ 50%{ opacity:.35 } }
+[data-motion=reduced] .qrow.q-running .qdot{ animation:none }
+.qbrief{ padding:2px 0 4px 28px;display:grid;gap:4px } .qbrief p{ margin:0;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink) }
+#queue-board{ display:grid;gap:18px }
+.qg{ display:grid;gap:8px } .qg h2{ display:flex;align-items:center;gap:8px;margin:0 }
+.qg h2 em{ font-style:normal;font:400 11.5px var(--body);min-width:22px;height:20px;padding:0 7px;border-radius:999px;display:grid;place-items:center;background:rgba(255,255,255,.12);color:var(--muted) }
+.qform{ display:grid;gap:8px;margin-top:10px } .qform-r{ display:flex;gap:8px;align-items:center } .qform-r.end{ justify-content:flex-end }
+.qform-r select{ flex:none;max-width:45% } .qform-r input{ flex:1;min-width:0 } .qform textarea{ width:100%;line-height:1.45 }
+.qform small.warn{ flex:1;color:#ecd49f;font-size:12.5px }
