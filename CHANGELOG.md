@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0 (2026-12-19)
+- Sort from the desk: Draft reply, Save for context and Inform to-dos, on new mail and on the Waiting page. What you keep, answer or send updates your own to-do list, with Undo.
+- Drafts to approve: read, edit, send or schedule your drafts on the desk. Scheduled drafts go out only while the desk is open.
+- Ask Claude: a chat beside the desk that sees what the desk shows. It can add to-dos and save drafts, and cannot send.
+- Private mail: an inbox that never holds client mail can be left unfiltered, one email can be shown by hand, and a sender can be approved after you open their email.
+- For people who sort into folders, Overview now leads with sorting and to-dos, then drafts.
+- Needs new Microsoft 365 and Gmail permissions: reading one email or draft, and creating, changing and sending drafts.
+
 ## 1.2.0 (2026-12-19)
 - Talk to your desk: a bar on Overview where you speak or type, Claude answers from what your desk may show, and proposes a plan. Nothing happens until you press "Do these".
 - Hand work to your projects: a plan can send a brief to a project you have trained, through that project's worker task. What comes back shows on Overview.

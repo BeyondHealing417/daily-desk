@@ -12,6 +12,7 @@ Beyond Healing's Daily Desk: one page on each person's Claude that shows what is
    - `app.js` the core (mail, waiting cards, To Do reads and writes), patched and assembled by `build/make.py`
    - `shell.js` pages, navigation, compose, calendar, focus, EOS, arrange mode
    - `mailflow.js` private mail, sorting into folders, and the GHL log
+   - `assist.js` reply drafts, the drafts pane, to-dos learned from mail, and the chat
    - `todo_render.js` the To-dos tile, `tracker.js` the to-do tracker and email links
    - `update.js` the update offer, `boot.js` settings and first-run setup
    - `head.html`, `body.html`, `base.css`, `skin.css`

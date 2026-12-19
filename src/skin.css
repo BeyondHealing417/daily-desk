@@ -638,3 +638,25 @@ dialog#palette{ border-radius:20px;background:var(--pop);border-color:var(--edge
 .runs li.s-done{ border-left-color:#8fc3a8 } .runs li.s-blocked,.runs li.s-failed{ border-left-color:var(--crit) } .runs li.s-sent,.runs li.s-sending{ border-left-color:var(--accent) }
 @media (prefers-reduced-motion:no-preference){ .talk-mic.on{ animation:micpulse 1.6s ease-in-out infinite } }
 @keyframes micpulse{ 50%{ box-shadow:0 0 0 10px transparent } }
+.fl-acts{ display:flex;gap:4px;align-items:center } .fl-acts .fine,.busyline{ font-size:12.5px;color:var(--accent-2) } .reveal{ align-self:flex-start }
+/* ---------- drafts: a list beside the one being read ---------- */
+.dr{ display:grid;grid-template-columns:minmax(230px,1fr) minmax(0,2fr);gap:14px;align-items:start }
+.dr-list{ display:grid;gap:2px;max-height:640px;overflow-y:auto } .dr .fine{ margin:6px 0;font-size:13px;color:var(--muted) }
+.dr-row{ display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 8px;text-align:left;padding:10px 12px;border:1px solid transparent;border-radius:12px;background:transparent;color:inherit } .dr-row:hover{ background:var(--g-tile) } .dr-row.on{ background:var(--g-hi);border-color:var(--edge-soft) }
+.dr-row b{ font-weight:500;font-size:13.5px } .dr-row time{ font-size:11.5px;color:var(--faint) } .dr-row span,.dr-row small{ grid-column:1 / -1;font-size:12.5px } .dr-row small{ color:var(--faint) } .dr-row small.when{ color:var(--accent-2) } .dr-row small.late{ color:var(--crit) }
+.dr-row b,.dr-row span,.dr-row small{ overflow:hidden;text-overflow:ellipsis;white-space:nowrap } .dr-row.priv b,.dr-row.priv span{ color:var(--muted) }
+.dr-pane{ min-width:0;padding:4px 16px 14px;border-radius:var(--r-tile);background:var(--g-inset) } .dr-l{ width:58px;flex:none;color:var(--muted);font-size:13px }
+.dr-pane textarea{ width:100%;margin:12px 0 4px;font-size:14.5px;line-height:1.55;resize:vertical;background:transparent;border-color:transparent;padding:4px 0 } .dr-pane textarea:focus{ border-color:transparent;box-shadow:none }
+.dr-q{ margin:4px 0 10px;border-top:1px solid var(--edge-soft);padding-top:8px } .dr-q summary{ cursor:pointer;font-size:12.5px;color:var(--muted) } .dr-q pre{ white-space:pre-wrap;overflow-wrap:anywhere;font:12.5px/1.5 var(--body);color:var(--muted);max-height:320px;overflow-y:auto }
+.dr-ask{ display:flex;gap:8px;margin:8px 0 } .dr-ask input{ flex:1 } .dr-foot{ display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;border-top:1px solid var(--edge-soft);padding-top:10px } .dr-foot .fine{ margin:0 auto 0 0 }
+.dr-when{ display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;margin-top:10px } .dr-when .fine{ flex-basis:100%;text-align:right } .dr-when input{ font:inherit;font-size:13.5px;padding:7px 10px;border-radius:11px;border:1px solid var(--edge-soft);background:var(--g-inset);color:var(--ink) }
+.learned{ margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--g-inset);font-size:13px } .learned header{ display:flex;justify-content:space-between;align-items:center;min-height:28px } .learned b{ font-weight:500 } .lrow{ display:flex;gap:10px;align-items:center;justify-content:space-between;padding:4px 0 } .lrow span{ overflow-wrap:anywhere }
+/* ---------- chat ---------- */
+.chat{ position:fixed;z-index:50;top:56px;right:18px;bottom:18px;width:min(380px,calc(100vw - 36px));display:flex;flex-direction:column;border-radius:20px;background:rgba(18,32,28,.96);border:1px solid var(--edge);box-shadow:var(--lift) }
+.chat header{ display:flex;align-items:center;gap:6px;padding:12px 12px 8px 18px } .chat header h2{ flex:1 } .chat .x{ font-size:18px;padding:4px 9px }
+.chat-log{ flex:1;overflow-y:auto;padding:6px 16px 12px;display:flex;flex-direction:column;gap:10px } .chat-log .fine{ color:var(--muted);font-size:13px }
+.ch{ white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.5 } .ch.me{ align-self:flex-end;max-width:88%;padding:9px 13px;border-radius:15px 15px 4px 15px;background:var(--g-hi) } .ch.wait,.ch.did{ color:var(--muted);font-size:12.5px } .ch.bad{ color:var(--warn) }
+.chat form{ display:flex;gap:8px;align-items:flex-end;padding:10px 12px 12px;border-top:1px solid var(--edge-soft) } .chat textarea{ flex:1;resize:none }
+#chat-open[aria-expanded="true"]{ background:var(--g-hi);color:var(--ink) }
+@media (min-width:1100px){ .chatting main.main{ margin-right:396px } .chatting .toasts{ right:412px } }
+@media (max-width:900px){ .dr{ grid-template-columns:minmax(0,1fr) } }

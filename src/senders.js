@@ -22,6 +22,11 @@
     }
     return "";
   }
+  /* resolves once these addresses can be judged, or after two seconds, when they still count as unknown */
+  function sndReady(list){
+    var end = Date.now() + 2000, want = (list || []).map(cleanEmail).filter(Boolean);
+    return new Promise(function(done){ (function look(){ if (Date.now() > end || (snd.loaded && want.every(function(a){ return !!sndId(a); }))) done(); else setTimeout(look, 25); })(); });
+  }
   /* "approved", "pending", "restricted", "unknown", or "wait" while the fingerprint is being made */
   function sndStatus(addr){
     if (!snd.loaded || !cleanEmail(addr)) return "wait";
@@ -73,10 +78,10 @@
   }
   function stripId(d){ var o = {}; Object.keys(d).forEach(function(k){ if (k !== "id") o[k] = d[k]; }); return o; }
   /* Approve and Restrict, wherever a sender can be decided */
-  function sndButtons(addr, acts, name){
+  function sndButtons(addr, acts, name, o){
     var st = sndStatus(addr);
     if (!(st === "pending" || st === "unknown") || !state.db) return;
-    var ap = el("button", "btn", "Approve sender"); ap.type = "button";
+    var ap = el("button", o && o.main ? "btn main" : "btn", o && o.label || "Approve sender"); ap.type = "button";
     ap.title = "Only for people who are not clients. Their email will show on your desk" + (CONFIG.mail.autoDraft === "approved" ? ", and Claude may draft replies to them." : ".");
     ap.addEventListener("click", function(){ ap.disabled = true; sndDecide(addr, "approved", { name: name }); });
     var rs = el("button", "btn line", "Restrict"); rs.type = "button";

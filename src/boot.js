@@ -15,7 +15,7 @@ var CONFIG_DEFAULTS = {
   mail: { flow: "scan", replyFolder: "Claude - Draft Reply", replyFolderId: "", contextFolder: "Claude - Inform Vault", contextFolderId: "", autoDraft: "off" },
   ghlBcc: "",
   team: ["Bridger", "Jen", "Ryan", "Talita", "Caleb"],
-  writingRules: ""
+  writingRules: "", voice: ""
 };
 var CONFIG = null;
 /* a plain word, or several joined by |, matched without regard to case */
@@ -109,13 +109,13 @@ function cfgRe(word){
     setTimeout(function(){ try { inputs.ownerName.focus(); } catch (e){} }, 50);
   }
 
+  /* the desk's own storage decides the settings; the copy on this device is only for when that does not answer */
   var cached = ls();
-  if (valid(cached)) start(cached);
   var wc = window.claude;
-  if (!wc || typeof wc.use !== "function"){ if (!started) start({ ownerName: "Preview", outlook: { address: "preview@example.com" } }); return; }
-  var timer = setTimeout(function(){ if (!started) start(cached || { ownerName: "Preview", outlook: { address: "preview@example.com" } }); }, 10000);
+  if (!wc || typeof wc.use !== "function"){ if (!started) start(valid(cached) ? cached : { ownerName: "Preview", outlook: { address: "preview@example.com" } }); return; }
+  var timer = setTimeout(function(){ if (!started) start(cached || { ownerName: "Preview", outlook: { address: "preview@example.com" } }); }, valid(cached) ? 4000 : 10000);
   wc.use("db").then(function(db){
-    if (!db){ clearTimeout(timer); if (!started) showSetup(null); return; }
+    if (!db){ clearTimeout(timer); if (!started){ if (valid(cached)) start(cached); else showSetup(null); } return; }
     db.doc("desk/config").get().then(function(snap){
       clearTimeout(timer);
       var c = snap && snap.exists ? snap.data() : null;
@@ -124,7 +124,7 @@ function cfgRe(word){
         ls(merge(c));
         if (!started) start(c);
         else if (!same && typeof showNote === "function") showNote("Your desk settings changed. Close and reopen the desk to use them.");
-      } else if (valid(cached)) db.doc("desk/config").set(merge(cached)).catch(function(){});
+      } else if (valid(cached)){ if (!started) start(cached); db.doc("desk/config").set(merge(cached)).catch(function(){}); }
       else if (!started) showSetup(db);
       /* tell the updater which version this desk runs */
       db.doc("desk/meta").get().then(function(m){
@@ -132,5 +132,5 @@ function cfgRe(word){
         if (!d || d.version !== DESK_VERSION) db.doc("desk/meta").set({ version: DESK_VERSION, seenAt: new Date().toISOString() }).catch(function(){});
       }, function(){});
     }, function(){ clearTimeout(timer); if (!started){ if (valid(cached)) start(cached); else showSetup(db); } });
-  }, function(){ clearTimeout(timer); if (!started) showSetup(null); });
+  }, function(){ clearTimeout(timer); if (!started){ if (valid(cached)) start(cached); else showSetup(null); } });
 })();

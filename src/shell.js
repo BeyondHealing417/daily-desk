@@ -304,6 +304,14 @@
       cta.removeAttribute("href"); cta.setAttribute("aria-disabled", "true");
       $("cta-a").textContent = $("cta-b").textContent = state.loaded ? "All clear" : "Loading";
     }
+    if (folderFlow() && state.loaded){
+      /* here the button follows the order she works in: approve what is drafted, then sort */
+      var nd = draftList().filter(function(r){ return r.show === "all" && !(live.sent || {})[r.key] && +r.at > Date.now() - 21 * 86400000; }).length, ns = live.fresh.length;
+      cta.removeAttribute("target"); cta.href = nd ? "#drafts" : ns ? "#fresh-wrap" : "#"; cta.removeAttribute("aria-disabled");
+      if (!nd && !ns){ cta.removeAttribute("href"); cta.setAttribute("aria-disabled", "true"); }
+      $("cta-a").textContent = $("cta-b").textContent = nd ? "Review " + nd + (nd === 1 ? " draft" : " drafts") : ns ? "Sort " + ns + (ns === 1 ? " email" : " emails") : "All clear";
+      cta.onclick = function(ev){ ev.preventDefault(); if (nd || ns) goTo(nd ? "drafts" : "fresh-wrap"); };
+    }
     var oldest = open.reduce(function(m, i){ return Math.max(m, waitDays(i)); }, 0);
     var chosen = todayList();
     setCount("n-today", chosen.length ? chosen.filter(function(t){ return t.done; }).length + "/" + chosen.length : "");
@@ -394,14 +402,15 @@
   var book = { map: {}, dirty: false, saved: 0 };
   var EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
   function cleanEmail(s){ var m = EMAIL.exec(String(s || "")); return m ? m[0].toLowerCase() : ""; }
-  function bookAdd(name, email, weight){
+  function bookAdd(name, email, weight, open){
     email = cleanEmail(email);
-    if (!email || isMine(email) || NOISE.test(email) || !bookable(email)) return;
+    if (!email || isMine(email) || NOISE.test(email) || !bookable(email, open)) return;
     name = String(name || "").replace(/<[^>]*>/g, "").replace(/["']/g, "").trim();
     if (cleanEmail(name) === email || name.indexOf("@") > -1) name = "";
     var p = book.map[email];
     if (!p){ p = book.map[email] = { name: name.slice(0, 80), email: email, n: 0 }; book.dirty = true; }
     if (name && !p.name){ p.name = name.slice(0, 80); book.dirty = true; }
+    if (open && !p.open){ p.open = true; book.dirty = true; }
     if (weight){ p.n += weight; }
   }
   function isMine(email){ return ME.test(email); }
@@ -426,7 +435,7 @@
     book.dirty = false; book.saved = Date.now();
     var list = Object.keys(book.map).map(function(k){ return book.map[k]; })
       .sort(function(a, b){ return (b.n || 0) - (a.n || 0); }).slice(0, 400)
-      .map(function(p){ return { name: p.name || "", email: p.email, n: p.n || 0 }; });
+      .map(function(p){ var o = { name: p.name || "", email: p.email, n: p.n || 0 }; if (p.open) o.open = true; return o; });
     state.db.doc("desk/book2").set({ list: list, updatedAt: new Date().toISOString() }).catch(function(){});
   }
   function bookFind(q, max){
@@ -844,9 +853,9 @@
           var names = {};
           (Array.isArray(m.addressDisplayNames) ? m.addressDisplayNames : []).forEach(function(n){ if (n && n.emailAddress) names[cleanEmail(n.emailAddress)] = n.displayName || ""; });
           var sent = Array.isArray(m.labelIds) && m.labelIds.indexOf("SENT") > -1;
-          bookAdd(names[cleanEmail(m.sender)], m.sender, 0);
+          bookAdd(names[cleanEmail(m.sender)], m.sender, 0, true);
           [m.toRecipients, m.ccRecipients].forEach(function(list){
-            (Array.isArray(list) ? list : []).forEach(function(x){ if (typeof x === "string") bookAdd(names[cleanEmail(x)], x, sent ? 1 : 0); });
+            (Array.isArray(list) ? list : []).forEach(function(x){ if (typeof x === "string") bookAdd(names[cleanEmail(x)], x, sent ? 1 : 0, true); });
           });
         });
         seen.push(id);

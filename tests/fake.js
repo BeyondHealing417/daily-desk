@@ -26,6 +26,7 @@
   if (window.__privacy) docs["desk/privacy"] = window.__privacy;
   if (window.__seedRuns) Object.keys(window.__seedRuns).forEach(function(k){ docs[k] = window.__seedRuns[k]; });
   if (window.__senders) Object.keys(window.__senders).forEach(function(k){ docs["senders/" + k] = window.__senders[k]; });
+  if (window.__outbox) docs["desk/outbox"] = { list: [{ key: "o|D3", at: new Date(Date.now() - window.__outbox * 60000).toISOString() }] };
   if (window.__items) items = window.__items;
   window.__saved = {}; window.__prompts = [];
   var subs = [];
@@ -135,6 +136,11 @@
     if (t === "todo_edit") return { id: i.task_id, title: i.title || "kept", due: i.due === undefined ? day(0) : i.due, important: i.important === true };
     if (t === "outlook_email_search" && window.__folders && i.folderName && i.folderName !== "Sent Items") return window.__folders[i.folderName] || [];
     if (t === "outlook_email_search" && window.__inbox && !i.folderName) return window.__inbox;
+    if (t === "read_resource"){ var id = decodeURIComponent(i.uri.split("/").pop()), b = (window.__bodies || {})[id]; return b ? JSON.parse(JSON.stringify(b)) : {}; }
+    if (t === "outlook_create_reply_draft" || t === "outlook_create_reply_all_draft") return { id: "NEWDRAFT1", webLink: "https://outlook.office365.com/newdraft" };
+    if (t === "outlook_update_draft" || t === "outlook_send_draft" || t === "update_draft") return { id: i.messageId || i.draftId, ok: true };
+    if (t === "list_drafts") return { drafts: window.__gdrafts || [] };
+    if (t === "get_message") return (window.__gmsgs || {})[i.messageId] || {};
     if (t === "outlook_modify_labels") return { id: i.messageId, ok: true };
     if (t === "outlook_email_search") return mail["Microsoft 365.outlook_email_search." + (i.folderName ? "sent" : "in")];
     if (t === "search_threads" && i.view === "THREAD_VIEW_IDS_ONLY") return { threads: [{ id: "g-" + (i.query.indexOf("sent") > -1 ? "s" : "i") }] };
@@ -172,7 +178,12 @@
     watchTool: function(s, t, i, h){ setTimeout(function(){ h({ type: "data", result: { payload: call(s, t, i), cache: { storedAt: new Date().toISOString() } } }); }, 80); },
     listTools: function(){ return Promise.resolve({ servers: [] }); }
   };
-  var sample = { json: function(p){
+  var sample = function(turns, o){
+    window.__prompts.push(JSON.stringify(turns)); var ts = (o && o.tools) || [], add = ts.filter(function(x){ return x.name === "add_todo"; })[0];
+    if (/add a to-do/i.test(turns[turns.length - 1].content) && add) return Promise.resolve(add.execute({ title: "Call the venue", due: day(2) }, {})).then(function(r){ o.onText({ text: "Done. " + r, delta: "" }); return { text: "Done. " + r, truncated: false }; });
+    return Promise.resolve({ text: "You have two drafts to approve.", truncated: false });
+  };
+  sample.json = function(p){
     window.__prompts.push(p);
     window.__samples = (window.__samples || []).concat([p.slice(0, 60)]);
     if (/You are the voice of/.test(p)) return Promise.resolve(window.__talk || { say: "Two need you. I can hand the recording question to BHI Marketing and add a to-do for Monday.", actions: [
@@ -180,9 +191,12 @@
       { type: "todo", title: "Confirm the April recording date", due: "2027-01-04" },
       { type: "compose", from: "center", to: ["corinne@brightwater.example"], subject: "April recording", body: "Tuesday the 6th works." },
       { type: "dispatch", project: 7, title: "No such project", brief: "x" }] });
+    if (/You keep the to-do list/.test(p)) return Promise.resolve(window.__ops || {});
+    if (/^Draft a reply/.test(p)) return Promise.resolve(window.__reply || { private: false, institute: true, replyAll: false, reply: "Hi Corinne,\n\nTuesday works.\n\nWarmly,\nJen" });
+    if (/^Rewrite this email/.test(p)) return Promise.resolve({ text: "Shorter version." });
     if (/break one to-do into steps/.test(p)) return Promise.resolve(["Write the new CTA line", "Update the page in WordPress", "Tell Milo the change is live [waiting on Milo: confirmation]"]);
     if (/which of his to-dos his email is about/.test(p)) return Promise.resolve([{ todo: 0, mail: 0, kind: "waiting_on_you", reason: "Asks for the campaign dates you owe.", confidence: 0.9 }]);
-    return Promise.resolve({ rows: [] }); } };
+    return Promise.resolve({ rows: [] }); };
   var dict = { cb: {}, onPartial: function(f){ this.cb.p = f; }, onFinal: function(f){ this.cb.f = f; }, onState: function(f){ this.cb.s = f; },
     start: function(){ var d = this; d.cb.s({ state: "listening" }); setTimeout(function(){ d.cb.f({ text: window.__say || "let's go through my email" }); }, 50); return Promise.resolve(); },
     stop: function(){ this.cb.s({ state: "idle", reason: "stopped" }); return Promise.resolve(); } };

@@ -3,7 +3,7 @@
      1. Approved senders: mail from anyone else is counted and linked, with no name, subject or preview.
      2. Private words: mail that mentions clinical or legal client matters is kept private whoever sent it.
      The list holds people who may be shown. It never holds clients: a list of clients would itself be private. */
-  var PV_WORDS = "subpoena|guardian ad litem|custody|court (?:order|date|case)|case (?:no\\.?|number|#)|hipaa|\\bphi\\b|protected health|medical records?|health records?|release of information|diagnos(?:is|es|ed|tic)|treatment plan|progress notes?|intake (?:form|paperwork|packet|appointment)|therapy (?:session|appointment)|client session|(?:my|your|our|a) (?:client|patient)|prescriptions?|refills?|medications?|suicid\\w*|self.?harm|hospitali[sz]\\w*|date of birth|\\bdob\\b";
+  var PV_WORDS = "subpoena|guardian ad litem|custody|court (?:order|date|case)|case (?:no\\.?|number|#)|hipaa|\\bphi\\b|protected health|medical records?|health records?|release of information|diagnos(?:is|es|ed|tic)|treatment plan|progress notes?|intake (?:form|paperwork|packet|appointment)|therapy (?:session|appointment)|client session|(?:my|your|our|a|the|this|that|one of (?:my|our|your)) (?:client|patient)s?|prescriptions?|refills?|medications?|suicid\\w*|self.?harm|hospitali[sz]\\w*|date of birth|\\bdob\\b";
   /* anyone can have one of these addresses, so a whole domain here can never be approved */
   var PV_PUBLIC = /^(gmail|googlemail|outlook|hotmail|live|msn|yahoo|ymail|aol|icloud|me|mac|proton|protonmail|gmx|att|comcast|sbcglobal|verizon)\.[a-z.]+$/i;
   var pv = { loaded: false, failed: false, doc: {}, senders: {}, domains: {}, re: null };
@@ -30,29 +30,35 @@
     if (st === "approved") return true;
     return pv.senders[c] === 1 || pv.domains[mailDomain(c)] === 1;
   }
-  function privateWords(text){ return !pv.re || pv.re.test(String(text || "")); }
+  /* a confidentiality footer says "HIPAA" on every email, so those lines do not count */
+  function stripNotice(t){ return String(t || "").split("\n").filter(function(l){ return !(l.length > 60 && l.length < 2500 && /confidential|privileged|intended (?:recipient|only|solely)|unauthori[sz]ed/i.test(l) && /e-?mail|message|communication|transmission|attachment/i.test(l)); }).join("\n"); }
+  function privateWords(text){ return !pv.re || pv.re.test(stripNotice(text)); }
+  /* an inbox she has said never holds client mail is not filtered at all */
+  function openInbox(box){ return strs(pv.doc.open).indexOf(box) > -1; }
   /* "all": show it. "sender": say who, nothing else. "none": say only that there is a message. Unsure means none. */
-  function screenMail(addr, text){
+  function screenMail(addr, text, box){
     if (!pv.loaded) return "none";
+    if (sndStatus(addr) === "restricted") return "none";   /* her restriction wins everywhere, even in an unfiltered inbox */
+    if (box && openInbox(box)) return "all";
     if (pvMode() === "approved" && !approvedAddr(addr)) return "none";
     return privateWords(text) ? "sender" : "all";
   }
   function setPrivacy(doc, failed){
     pv.doc = doc && typeof doc === "object" ? doc : {}; pv.failed = !!failed; pv.loaded = !failed;
     pvBuild(); maskItems();
-    Object.keys(book.map).forEach(function(k){ if (!bookable(k)){ delete book.map[k]; book.dirty = true; } });
+    Object.keys(book.map).forEach(function(k){ if (!bookable(k, book.map[k].open)){ delete book.map[k]; book.dirty = true; } });
     bookLoad(); render(); renderGhl();
     if (failed) showNote("The desk could not read your approved senders, so every email is being kept private. Reopen the desk to try again.");
     if (live.started) queueProcess();
   }
-  function bookable(email){ return pv.loaded && (pvMode() !== "approved" || approvedAddr(email)); }
+  function bookable(email, open){ return pv.loaded && (pvMode() !== "approved" || approvedAddr(email) || (!!open && openInbox("institute"))); }
   function bookLoad(){
     if (!pv.loaded || !state.book) return;
     var gone = false;
     (Array.isArray(state.book.list) ? state.book.list : []).forEach(function(p){
       if (!p || typeof p.email !== "string") return;
-      if (!bookable(p.email)){ gone = true; return; }
-      bookAdd(p.name, p.email, 0);
+      if (!bookable(p.email, p.open)){ gone = true; return; }
+      bookAdd(p.name, p.email, 0, p.open);
       var e = book.map[cleanEmail(p.email)]; if (e && typeof p.n === "number" && p.n > e.n) e.n = p.n;
     });
     book.dirty = gone;   /* an address that is no longer approved leaves the saved book at the next save */
@@ -61,18 +67,22 @@
   function maskItem(i){
     var o = {}; Object.keys(i).forEach(function(k){ o[k] = i[k]; });
     o.matchKey = norm(i.subject);
+    if (pv.loaded && i.inbox === "institute" && openInbox("institute") && !(i.from && sndStatus(i.from) === "restricted")){ o.sensitive = false; return o; }
     if (pv.loaded && !(pvMode() === "approved" && (i.sensitive === true || i.screened !== true))) return o;
     o.masked = true; o.who = "Private email"; o.org = o.group = o.subject = o.ask = o.draftLink = o.sidebarFirst = "";
     return o;
   }
   function maskItems(){ state.items = (state.rawItems || []).map(maskItem); }
   function maskFresh(f){
-    f.show = screenMail(f.addr, f.subject + " " + f.snippet);
+    f.show = screenMail(f.addr, f.subject + " " + f.snippet, f.inbox); if (clearedMail(f.key) && sndStatus(f.addr) !== "restricted"){ f.show = "all"; f.cleared = true; } f.real = f.who;   /* kept in memory only, for "Show who is hidden" */
     if (f.show === "all") return f;
     if (f.show === "none") f.who = "Private email";
     f.subject = "Subject kept private"; f.snippet = "";
     return f;
   }
+  /* one email she opened and found was not private; only a code for it is kept, never who or what */
+  function clearedMail(key){ return strs(pv.doc.cleared).indexOf(freshId(key)) > -1; }
+  function clearMail(key, done){ savePrivacy({ cleared: strs(pv.doc.cleared).filter(function(x){ return x !== freshId(key); }).concat([freshId(key)]).slice(-300) }, done); }
   function freshId(key){ var h = 0, i; for (i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0; return "live-" + h.toString(36); }
   function doneBefore(f){
     var id = freshId(f.key), hit = state.items.filter(function(i){ return i.id === id && i.status === "done"; })[0];
@@ -80,33 +90,37 @@
   }
   function savePrivacy(patch, done){
     if (!state.db) return;
-    var d = { mode: pvMode(), domains: strs(pv.doc.domains), senders: strs(pv.doc.senders), words: strs(pv.doc.words), updatedAt: new Date().toISOString() };
+    var d = { mode: pvMode(), domains: strs(pv.doc.domains), senders: strs(pv.doc.senders), words: strs(pv.doc.words), open: strs(pv.doc.open), cleared: strs(pv.doc.cleared), updatedAt: new Date().toISOString() };
     Object.keys(patch).forEach(function(k){ d[k] = patch[k]; });
     state.db.doc("desk/privacy").set(d).then(function(){ setPrivacy(d); if (done) done(); },
       function(){ showNote("That change did not save. Check your connection and try again."); });
   }
 
+  /* approving always goes through the one sender list, so a decision can be found and changed in one place */
+  function approveSender(f){ var a = cleanEmail(f.addr); sndReady([a]).then(function(){ sndDecide(a, "approved", { name: f.name || "" }); }); }
+
   /* ---------- sorting into folders: for people who file mail first and work it in one run ---------- */
   var flow = { open: "" };
+  live.opened = {};   /* private mail she opened just now, so the desk can ask whether it needs to stay private */
   function folderSpecs(){
     if (!folderFlow()) return [];
-    return [["fRep", "Microsoft 365", "outlook_email_search", { folderName: CONFIG.mail.replyFolder, limit: 25 }],
+    return [["gDrf", "Gmail", "list_drafts", { pageSize: 20, view: "DRAFT_VIEW_FULL" }], ["fRep", "Microsoft 365", "outlook_email_search", { folderName: CONFIG.mail.replyFolder, limit: 25 }],
             ["fCtx", "Microsoft 365", "outlook_email_search", { folderName: CONFIG.mail.contextFolder, limit: 25 }],
             ["fDrf", "Microsoft 365", "outlook_email_search", { folderName: "Drafts", limit: 25 }]];
   }
-  SRC.fRep = "your reply folder"; SRC.fCtx = "your context folder"; SRC.fDrf = "Outlook drafts";
+  SRC.gDrf = "Gmail drafts"; SRC.fRep = "your reply folder"; SRC.fCtx = "your context folder"; SRC.fDrf = "Outlook drafts";
   function folderRows(key){
     var draft = key === "fDrf";
     return harvest(live.raw[key], isOMsg).map(function(m){
       var to = (Array.isArray(m.recipients) ? m.recipients : []).filter(function(x){ return typeof x === "string"; });
-      var text = String(m.subject || "") + " " + String(m.summary || ""), show;
+      var text = String(m.subject || "") + "\n" + String(m.summary || ""), show;
       if (draft){
-        var each = (to.length ? to : [""]).map(function(a){ return screenMail(a, text); });
+        var each = (to.length ? to : [""]).map(function(a){ return screenMail(a, text, "center"); });
         show = each.indexOf("none") > -1 ? "none" : each.indexOf("sender") > -1 ? "sender" : "all";
-      } else show = screenMail(m.sender, text);
+      } else show = screenMail(m.sender, text, "center");
       var names = draft ? (Array.isArray(m.namedRecipients) ? m.namedRecipients : []).map(function(p){ return p && (p.name || p.address); }).filter(Boolean) : [];
       var who = draft ? "To " + (names.slice(0, 2).join(" and ") + (names.length > 2 ? " and " + (names.length - 2) + " more" : "") || "no one yet") : String(m.senderName || m.sender || "");
-      return { show: show, who: show === "none" ? "Private email" : who, subject: show === "all" ? String(m.subject || "(no subject)") : "Subject kept private",
+      return { key: (draft ? "o|" : "c|") + m.id, box: "center", id: String(m.id || ""), addr: String(m.sender || ""), to: to, preview: show === "all" ? tidy(m.summary).slice(0, 120) : "", show: show, who: show === "none" ? "Private email" : who, subject: show === "all" ? String(m.subject || "(no subject)") : "Subject kept private",
                at: new Date(m.receivedDateTime), link: safeUrl(m.webLink) };
     });
   }
@@ -131,6 +145,7 @@
     L.push("- Whoever sent it, if a message involves a client, a patient, a therapy session, a court or records request, or anyone's health: do not draft, do not summarize, do not file it in my notes and do not make a task. Leave it in the folder and count it.");
     L.push("- Never put a client's name in your report.");
     L.push(""); L.push("DRAFTS");
+    L.push("- Some of these may already have a draft made on my Daily Desk. Check my Outlook drafts first and skip any thread that has one.");
     L.push("- Drafts only. Never send. Keep the whole earlier thread below the reply.");
     if (CONFIG.ghlBcc) L.push("- Blind copy " + CONFIG.ghlBcc + " on every draft about Institute business that goes to anyone outside " + (own.join(" or ") || "our organization") + ". Never on anything clinical.");
     if (CONFIG.writingRules) L.push("- " + CONFIG.writingRules);
@@ -144,11 +159,11 @@
   function renderFlow(){
     var box = $("flow"); if (!box) return;
     box.hidden = !folderFlow(); clear(box); if (box.hidden) return;
-    var rep = folderRows("fRep"), ctx = folderRows("fCtx"), drf = folderRows("fDrf"), sort = live.fresh.length;
+    var rep = folderRows("fRep"), ctx = folderRows("fCtx"), sort = live.fresh.length, sent = live.sent || {}, nd = draftList().filter(function(r){ return !sent[r.key] && +r.at > Date.now() - 21 * 86400000; }).length;
     var steps = [["sort", "To sort", String(sort), "New mail in your inbox", null],
                  ["rep", "Needs a reply", folderCount("fRep", rep), CONFIG.mail.replyFolder, rep, "fRep"],
                  ["ctx", "For context", folderCount("fCtx", ctx), CONFIG.mail.contextFolder, ctx, "fCtx"],
-                 ["drf", "Drafts to approve", folderCount("fDrf", drf), "Outlook Drafts", drf, "fDrf"]];
+                 ["drf", "Drafts to approve", String(nd), "From the last three weeks", null, "fDrf"]];
     var row = el("div", "fl-steps");
     steps.forEach(function(s){
       var b = el("button", "fl-step" + (flow.open === s[0] ? " on" : "")); b.type = "button";
@@ -156,7 +171,7 @@
       b.appendChild(el("b", "", bad ? "?" : wait ? "..." : s[2])); b.appendChild(el("span", "", s[1]));
       b.appendChild(el("small", bad ? "bad" : "", bad ? "Could not read this folder" : s[3]));
       if (s[4]) b.setAttribute("aria-expanded", flow.open === s[0] ? "true" : "false");
-      b.addEventListener("click", function(){ if (!s[4]){ goTo("fresh-wrap"); return; } flow.open = flow.open === s[0] ? "" : s[0]; renderFlow(); });
+      b.addEventListener("click", function(){ if (!s[4]){ goTo(s[0] === "drf" ? "drafts" : "fresh-wrap"); return; } flow.open = flow.open === s[0] ? "" : s[0]; renderFlow(); });
       row.appendChild(b);
     });
     box.appendChild(row);
@@ -168,26 +183,35 @@
         var li = el("li", r.show === "all" ? "" : "priv"), t = el("div");
         t.appendChild(el("b", "", r.who)); t.appendChild(el("small", "", r.subject)); li.appendChild(t);
         li.appendChild(el("time", "", isNaN(r.at) ? "" : shortDay(r.at)));
-        if (r.link) li.appendChild(link(cur[0] === "drf" ? "Review" : "Open", r.link, "btn line"));
+        var f = { key: r.key, msgId: r.id, addr: r.addr, inbox: "center", who: r.who, subject: r.subject, show: r.show, inFolder: true }, acts = el("div", "fl-acts");
+        if (live.work[r.key]) acts.appendChild(el("span", "fine", live.work[r.key]));
+        else if (r.show === "all" && live.sample && live.mcp){
+          var go2 = el("button", "btn line", cur[0] === "rep" ? "Draft reply" : "Inform to-dos"); go2.type = "button";
+          go2.addEventListener("click", function(){ if (cur[0] === "rep") draftReply(f); else informTodos(f); }); acts.appendChild(go2);
+        }
+        if (r.link) acts.appendChild(link("Open", r.link, "btn")); li.appendChild(acts);
         ul.appendChild(li);
       });
       box.appendChild(ul);
     }
     var kept = rep.concat(ctx).filter(function(r){ return r.show !== "all"; }).length, foot = el("div", "fl-foot");
-    foot.appendChild(el("p", "fine", kept ? kept + (kept === 1 ? " message in these folders is" : " messages in these folders are") + " private. The run request tells Claude to leave private mail for you." : "Sort first. Then copy the run request into Claude, and approve the drafts in Outlook."));
-    var go = el("button", "btn main", "Copy run request"); go.type = "button";
+    foot.appendChild(el("p", "fine", kept ? kept + (kept === 1 ? " message in these folders is" : " messages in these folders are") + " private. The run request tells Claude to leave private mail for you." : "Draft reply writes an answer for you to approve. Save for context updates your to-dos and files the email."));
+    var go = el("button", "btn", "Copy run request for VS Code"); go.type = "button"; go.title = "For filing into your vault, which the desk cannot reach";
     go.disabled = !pv.loaded;
     go.addEventListener("click", function(){
       clip({ set textContent(v){ if (v === "Copied") toast({ text: "Copied. Paste it where you run your sweep.", ms: 3200 }); else if (/^Select all/.test(v)) toast({ text: "Select the text and copy it.", tone: "warn" }); } }, runRequest(), box, "Copy run request");
     });
     foot.appendChild(go); box.appendChild(foot);
   }
-  function canFile(f, id){ return !!(live.mcp && folderFlow() && f.inbox === "center" && f.show === "all" && !(live.triage[f.key] || {}).sensitive && id && /^[A-Za-z0-9+\/=_-]+$/.test(f.msgId || "")); }
+  function canFile(f, id){ return !!(live.mcp && folderFlow() && f.show === "all" && !(live.triage[f.key] || {}).sensitive && (f.inbox === "institute" ? f.gid && live.sample : id && /^[A-Za-z0-9+\/=_-]+$/.test(f.msgId || ""))); }
   function sortButtons(f, acts){
-    [["Needs a reply", CONFIG.mail.replyFolderId, CONFIG.mail.replyFolder], ["Keep for context", CONFIG.mail.contextFolderId, CONFIG.mail.contextFolder]].forEach(function(o, n){
+    if (live.work[f.key]){ acts.appendChild(el("span", "busyline", live.work[f.key])); return; }
+    if (live.sample && canFile(f, "x")) setTimeout(function(){ if (acts.firstChild) acts.insertBefore(todoBtn(f), acts.children[2] || null); }, 0);
+    [["Draft reply", CONFIG.mail.replyFolderId, CONFIG.mail.replyFolder], ["Save for context", CONFIG.mail.contextFolderId, CONFIG.mail.contextFolder]].forEach(function(o, n){
       if (!canFile(f, o[1])) return;
-      var b = el("button", n ? "btn line" : "btn main", o[0]); b.type = "button"; b.title = "Move this email to \"" + o[2] + "\"";
+      var b = el("button", n ? "btn line" : "btn main", o[0]); b.type = "button"; b.title = n ? "Update your to-dos from it, then file it" : "Draft a reply for you to approve, then file it";
       b.addEventListener("click", function(){
+        if (live.sample){ if (n) keepContext(f); else draftReply(f); return; }
         b.disabled = true;
         live.mcp.callTool("Microsoft 365", "outlook_modify_labels", { messageId: f.msgId, moveToFolderId: o[1] }).then(function(){
           dropFresh(f); toast({ text: "Moved to " + o[2] + ".", ms: 3000 });
@@ -237,9 +261,11 @@
     placeThumb(b);
     $("set-pv-d").value = strs(pv.doc.domains).join("\n"); $("set-pv-s").value = strs(pv.doc.senders).join("\n"); $("set-pv-w").value = strs(pv.doc.words).join("\n");
     $("set-pv-own").textContent = "Always approved: " + (ownDomains().join(", ") || "no one yet") + ", the people on your Sidebar list, and every sender you approve.";
+    $("set-open").setAttribute("aria-checked", openInbox("institute") ? "true" : "false"); $("set-open-row").hidden = !GADDR; $("set-open").disabled = !state.db || !pv.loaded;
     $("set-pv-save").disabled = !state.db || !pv.loaded;
     renderSndSet();
   }
+  $("set-open").addEventListener("click", function(){ savePrivacy({ open: openInbox("institute") ? [] : ["institute"] }, renderMailSet); });
   $("set-pv-save").addEventListener("click", function(){
     function lines(id){ return $(id).value.split(/[\n,;]+/).map(function(x){ return x.trim(); }).filter(Boolean); }
     var d = lines("set-pv-d"), s = lines("set-pv-s"), bad = d.filter(function(x){ return !cleanDomain(x); }).concat(s.filter(function(x){ return cleanEmail(x) !== x.toLowerCase(); }));
