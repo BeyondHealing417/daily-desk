@@ -10,7 +10,7 @@ icon=re.search(r'  var ICON = (\{.*?\});\n',js,re.S).group(1)
 # 1. shell replaces the old chrome block
 a=js.index('  /* ---------- app chrome'); b=js.index('  /* installed as an app')
 shell=open(S+'shell.js').read().replace('__ICON__',icon)
-js=js[:a]+'  var MS365 = "Microsoft 365", GMAIL = "Gmail";\n'+open(S+'mailflow.js').read()+open(S+'senders.js').read()+shell+js[b:]
+js=js[:a]+'  var MS365 = "Microsoft 365", GMAIL = "Gmail";\n'+open(S+'mailflow.js').read()+open(S+'senders.js').read()+shell+open(S+'assist.js').read()+js[b:]
 # 2. new to-do renderer
 a=js.index('  /* which lists are folded open'); b=js.index('  /* quiet is the desk keeping itself current: same reads')
 js=js[:a]+open(S+'todo_render.js').read()+js[b:]
@@ -89,7 +89,7 @@ def r(a,b,n=1):
 # ---- one file for everyone: settings come from each desk's storage ----
 VERSION=open(R+'VERSION').read().strip()
 assert h.count('  /* installed as an app')==1
-h=h.replace('  /* installed as an app', open(S+'talk.js').read()+open(S+'update.js').read()+'  /* installed as an app',1)
+h=h.replace('  /* installed as an app', open(S+'fold.js').read()+open(S+'talk.js').read()+open(S+'queue.js').read()+open(S+'update.js').read()+'  /* installed as an app',1)
 r('<script>\n(function(){\n  var ACTS = [["all","All"]','<script>\nfunction deskMain(){\n(function(){\n  var ACTS = [["all","All"]')
 tail='})();\n</script>\n</body>\n</html>\n'
 assert h.endswith(tail)
@@ -100,8 +100,8 @@ import hashlib, json
 os.makedirs(R+'dist',exist_ok=True)
 open(R+'dist/index.html','w').write(h)
 caps={"db":{"rules":[{"path":"","read":"admin","write":"admin"}]},"desktop":{},"sample":{},"mcp":{"servers":[
- {"server":"Microsoft 365","tools":["outlook_email_search","outlook_modify_labels","outlook_send_mail","outlook_create_draft","search_people","outlook_calendar_search"]},
- {"server":"Gmail","tools":["search_threads","get_thread","label_thread","unlabel_thread","send_message","create_draft"]},
+ {"server":"Microsoft 365","tools":["outlook_email_search","outlook_modify_labels","outlook_send_mail","outlook_create_draft","outlook_create_reply_draft","outlook_create_reply_all_draft","outlook_update_draft","outlook_send_draft","read_resource","search_people","outlook_calendar_search"]},
+ {"server":"Gmail","tools":["search_threads","get_thread","label_thread","unlabel_thread","send_message","create_draft","get_message","list_drafts","get_draft","update_draft"]},
  {"server":"Google Calendar","tools":["list_events","list_calendars"]},
  {"server":"Google Sheets","tools":["get_values"]},
  {"server":"YOUR TO DO CONNECTOR","tools":["todo_lists","todo_add","todo_edit","todo_set_done","todo_stage","todo_step_add","todo_step_edit","todo_step_remove","todo_wait","todo_play","eos_rocks","eos_rock_add","eos_rock_edit","eos_pebble_add","eos_pebble_edit","eos_pebble_remove","desk_release"]},

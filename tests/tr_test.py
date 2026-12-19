@@ -6,7 +6,8 @@ with sync_playwright() as p:
     pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.goto("file://" + __import__("os").path.dirname(__import__("os").path.abspath(__file__)) + "/test.html"); pg.wait_for_timeout(2600)
     def shot(sel,path):
-        bb=pg.locator(sel).first.bounding_box(); pg.screenshot(path=path, clip=bb) if bb else None
+        try: pg.locator(sel).first.screenshot(path=path, timeout=5000)   # a picture for the person running the test; never a reason to fail
+        except Exception: pass
     T=lambda s: pg.locator(s).first.inner_text().replace("\n"," | ")[:400]
     calls=lambda: pg.evaluate("window.__calls.filter(c=>/^todo_(play|stage|step|wait)/.test(c[1])).map(c=>[c[1],c[2]])")
     print("strip:", T("#tr-box"))

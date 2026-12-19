@@ -3,11 +3,13 @@
   ICON.gear = "<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z\"/>";
   ICON.left = "<path d=\"M15 6l-6 6 6 6\"/>"; ICON.right = "<path d=\"M9 6l6 6-6 6\"/>";
   ICON.copy = "<rect x=\"9\" y=\"9\" width=\"11\" height=\"11\" rx=\"2.5\"/><path d=\"M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15\"/>";
+  ICON.queue = "<path d=\"M4 6h11M4 12h11M4 18h6\"/><path d=\"M16 14.5l5 3-5 3z\"/>";
   ICON.up = "<path d=\"M6 15l6-6 6 6\"/>"; ICON.down = "<path d=\"M6 9l6 6 6-6\"/>";
   var LEAF = "M20 4C10 4 4 9 4 16c0 1.5.3 2.8.8 4C6 14 10 10 16 8c-5 3-8 7-9.5 12.5 1 .3 2 .5 3 .5C16 21 20 15 20 4z";
   var PAGES = [
     { id: "overview", label: "Overview", icon: "grid", fixed: true },
     { id: "mail", label: "Waiting", long: "Waiting on you", icon: "clock", count: "n-wait" },
+    { id: "queue", label: "Queue", long: "Queue: work handed to your projects", icon: "queue", count: "n-queue" },
     { id: "focus", label: "Focus", icon: "target", count: "n-today" },
     { id: "calendar", label: "Calendar", icon: "calendar", count: "n-dates" },
     { id: "eos", label: "EOS", icon: "flag" },
@@ -304,6 +306,14 @@
       cta.removeAttribute("href"); cta.setAttribute("aria-disabled", "true");
       $("cta-a").textContent = $("cta-b").textContent = state.loaded ? "All clear" : "Loading";
     }
+    if (folderFlow() && state.loaded){
+      /* here the button follows the order she works in: approve what is drafted, then sort */
+      var nd = draftList().filter(function(r){ return r.show === "all" && !(live.sent || {})[r.key] && +r.at > Date.now() - 21 * 86400000; }).length, ns = live.fresh.length;
+      cta.removeAttribute("target"); cta.href = nd ? "#drafts" : ns ? "#fresh-wrap" : "#"; cta.removeAttribute("aria-disabled");
+      if (!nd && !ns){ cta.removeAttribute("href"); cta.setAttribute("aria-disabled", "true"); }
+      $("cta-a").textContent = $("cta-b").textContent = nd ? "Review " + nd + (nd === 1 ? " draft" : " drafts") : ns ? "Sort " + ns + (ns === 1 ? " email" : " emails") : "All clear";
+      cta.onclick = function(ev){ ev.preventDefault(); if (nd || ns) goTo(nd ? "drafts" : "fresh-wrap"); };
+    }
     var oldest = open.reduce(function(m, i){ return Math.max(m, waitDays(i)); }, 0);
     var chosen = todayList();
     setCount("n-today", chosen.length ? chosen.filter(function(t){ return t.done; }).length + "/" + chosen.length : "");
@@ -394,14 +404,15 @@
   var book = { map: {}, dirty: false, saved: 0 };
   var EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
   function cleanEmail(s){ var m = EMAIL.exec(String(s || "")); return m ? m[0].toLowerCase() : ""; }
-  function bookAdd(name, email, weight){
+  function bookAdd(name, email, weight, open){
     email = cleanEmail(email);
-    if (!email || isMine(email) || NOISE.test(email) || !bookable(email)) return;
+    if (!email || isMine(email) || NOISE.test(email) || !bookable(email, open)) return;
     name = String(name || "").replace(/<[^>]*>/g, "").replace(/["']/g, "").trim();
     if (cleanEmail(name) === email || name.indexOf("@") > -1) name = "";
     var p = book.map[email];
     if (!p){ p = book.map[email] = { name: name.slice(0, 80), email: email, n: 0 }; book.dirty = true; }
     if (name && !p.name){ p.name = name.slice(0, 80); book.dirty = true; }
+    if (open && !p.open){ p.open = true; book.dirty = true; }
     if (weight){ p.n += weight; }
   }
   function isMine(email){ return ME.test(email); }
@@ -426,7 +437,7 @@
     book.dirty = false; book.saved = Date.now();
     var list = Object.keys(book.map).map(function(k){ return book.map[k]; })
       .sort(function(a, b){ return (b.n || 0) - (a.n || 0); }).slice(0, 400)
-      .map(function(p){ return { name: p.name || "", email: p.email, n: p.n || 0 }; });
+      .map(function(p){ var o = { name: p.name || "", email: p.email, n: p.n || 0 }; if (p.open) o.open = true; return o; });
     state.db.doc("desk/book2").set({ list: list, updatedAt: new Date().toISOString() }).catch(function(){});
   }
   function bookFind(q, max){
@@ -844,9 +855,9 @@
           var names = {};
           (Array.isArray(m.addressDisplayNames) ? m.addressDisplayNames : []).forEach(function(n){ if (n && n.emailAddress) names[cleanEmail(n.emailAddress)] = n.displayName || ""; });
           var sent = Array.isArray(m.labelIds) && m.labelIds.indexOf("SENT") > -1;
-          bookAdd(names[cleanEmail(m.sender)], m.sender, 0);
+          bookAdd(names[cleanEmail(m.sender)], m.sender, 0, true);
           [m.toRecipients, m.ccRecipients].forEach(function(list){
-            (Array.isArray(list) ? list : []).forEach(function(x){ if (typeof x === "string") bookAdd(names[cleanEmail(x)], x, sent ? 1 : 0); });
+            (Array.isArray(list) ? list : []).forEach(function(x){ if (typeof x === "string") bookAdd(names[cleanEmail(x)], x, sent ? 1 : 0, true); });
           });
         });
         seen.push(id);
@@ -1175,6 +1186,11 @@
       var now = tilesIn(k), ids = now.map(function(t){ return t.getAttribute("data-tile"); });
       arr.slots[k] = ids.slice();
       var want = arr.saved[k];
+      /* a tile added by an update joins a saved layout at its usual place instead of resetting it */
+      if (Array.isArray(want) && want.length){
+        want = want.filter(function(id){ return ids.indexOf(id) > -1; });
+        ids.forEach(function(id, i){ if (want.indexOf(id) < 0) want.splice(Math.min(i, want.length), 0, id); });
+      }
       if (!Array.isArray(want) || want.length !== ids.length || want.slice().sort().join("|") !== ids.slice().sort().join("|")) return;
       /* put each wanted tile into its slot, one trade at a time */
       for (var i = 0; i < want.length; i++){

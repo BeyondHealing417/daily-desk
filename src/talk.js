@@ -20,13 +20,13 @@
       talk.workers = harvest(r && r.payload, function(o){ return typeof o.id === "string" && /^trig_/.test(o.id) && typeof o.name === "string"; })
         .filter(function(t){ if (seen[t.id] || t.enabled === false || !/^Daily Desk worker:\s*\S/i.test(t.name)) return false; seen[t.id] = 1; return true; })
         .map(function(t){ var p = t.name.replace(/^Daily Desk worker:\s*/i, "").trim().slice(0, 80); return { id: t.id, project: p, about: String(talk.about[t.id] || "").slice(0, 300) }; });
-      talk.workersErr = ""; renderTalk(); return talk.workers;
+      talk.workersErr = ""; renderTalk(); renderQueue(); queuePump(); return talk.workers;
     }, function(e){
       var c = String((e && e.code) || "");
       talk.workers = [];
       talk.workersErr = c === "server_not_connected" || c === "not_in_manifest" || c === "blocked_by_policy" || c === "needs_reauth"
         ? "Handing work to projects is not set up on this desk yet. Your Claude can set it up: ask it to follow \"Workers\" in SETUP.md." : "";
-      renderTalk(); return [];
+      renderTalk(); renderQueue(); return [];
     });
   }
 
@@ -91,19 +91,39 @@
 
   /* run the plan: only ever from the person's own click */
   function runId(){ return "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
-  function doDispatch(a){
-    var id = runId(), doc = { project: a.worker.project, worker: a.worker.id, title: a.title, brief: a.brief.slice(0, 600), status: "sending", sentAt: new Date().toISOString(), summary: "", link: "" };
-    var text = "RUN " + id + "\nFrom " + CONFIG.ownerName + "'s Daily Desk.\n\n" + a.brief + "\n\nWhen you finish, or cannot go on, record the result in the desk under runs/" + id + " as your standing instructions say.";
-    return (state.db ? state.db.doc("runs/" + id).set(doc) : Promise.resolve()).then(function(){
-      return live.mcp.callTool(CCR, "fire_trigger", { trigger_id: a.worker.id, text: text });
+  /* a run is the desk's record of one piece of handed-off work. One project works on one run at a time:
+     a second brief for the same project waits in the queue and starts when the one ahead of it reports back. */
+  var Q_STALE = 2 * 3600000, Q_OLD = 24 * 3600000;
+  function runActive(r){ return (r.status === "sending" || r.status === "sent" || r.status === "working") && Date.now() - +new Date(r.startedAt || r.sentAt || 0) < Q_STALE; }
+  function runDoc(r){ var d = {}; Object.keys(r).forEach(function(k){ if (k !== "id") d[k] = r[k]; }); return d; }
+  function runPut(r){ return state.db ? state.db.doc("runs/" + r.id).set(runDoc(r)) : Promise.resolve(); }
+  function runLocal(r){
+    var i = -1; talk.runs.forEach(function(x, n){ if (x.id === r.id) i = n; });
+    if (i < 0) talk.runs.push(r); else talk.runs[i] = r;
+    renderQueue();
+  }
+  function fireRun(r){
+    var text = "RUN " + r.id + "\nFrom " + CONFIG.ownerName + "'s Daily Desk.\n\n" + r.brief + "\n\nWhen you finish, or cannot go on, record the result in the desk under runs/" + r.id + " as your standing instructions say.";
+    r.status = "sending"; r.startedAt = new Date().toISOString(); runLocal(r);
+    return runPut(r).then(function(){
+      return live.mcp.callTool(CCR, "fire_trigger", { trigger_id: r.worker, text: text });
     }).then(function(){
-      doc.status = "sent"; if (state.db) state.db.doc("runs/" + id).set(doc).catch(function(){});
-      return "Sent to " + a.worker.project + ".";
+      r.status = "sent"; runLocal(r); runPut(r).catch(function(){});
+      return "Sent to " + r.project + ".";
     }, function(e){
-      doc.status = "failed"; doc.summary = "The desk could not start this project's worker (" + String((e && e.code) || "error") + ").";
-      if (state.db) state.db.doc("runs/" + id).set(doc).catch(function(){});
-      throw new Error(a.worker.project + " could not be started.");
+      r.status = "failed"; r.summary = "The desk could not start this project's worker (" + String((e && e.code) || "error") + ").";
+      runLocal(r); runPut(r).catch(function(){});
+      throw new Error(r.project + " could not be started.");
     });
+  }
+  function doDispatch(a){
+    var r = { id: runId(), project: a.worker.project, worker: a.worker.id, title: String(a.title || "").slice(0, 80), brief: String(a.brief || "").slice(0, 3000), status: "queued",
+              sentAt: new Date().toISOString(), startedAt: "", doneAt: "", summary: "", note: "", link: "", cleared: false };
+    var ahead = talk.runs.some(function(x){ return x.project === r.project && !x.cleared && (runActive(x) || x.status === "queued"); });
+    if (!ahead) return fireRun(r);
+    runLocal(r);
+    return runPut(r).then(function(){ return "Queued for " + r.project + ". It starts when the work ahead of it reports back."; },
+                          function(){ throw new Error("That did not save to the queue."); });
   }
   function doTodo(a){
     var mine = trMine(); if (!mine || !live.mcp) return Promise.reject(new Error("Your to-do list is not reachable right now."));
@@ -163,25 +183,10 @@
     renderTalk();
   }
 
-  function runLine(r){
-    var li = el("li", "run s-" + r.status), w = el("div");
-    w.appendChild(el("b", "", r.title || "Work for " + r.project));
-    var when = r.doneAt || r.sentAt, at = when ? new Date(when) : null;
-    w.appendChild(el("small", "", (r.status === "done" ? "Done by " : r.status === "blocked" ? "Stopped in " : r.status === "failed" ? "Not started: " : "Working in ") + r.project +
-      (at && !isNaN(at) ? ", " + (daysBetween(at, new Date()) === 0 ? clock(at) : shortDay(at)) : "") + (r.summary ? ". " + String(r.summary).slice(0, 240) : "")));
-    li.appendChild(w);
-    if (safeUrl(r.link)) li.appendChild(link("Open", safeUrl(r.link), "btn line"));
-    if (r.status !== "sent" && r.status !== "sending" && state.db){
-      var x = el("button", "btn line", "Clear"); x.type = "button";
-      x.addEventListener("click", function(){ var d = {}; Object.keys(r).forEach(function(k){ if (k !== "id") d[k] = r[k]; }); d.cleared = true; state.db.doc("runs/" + r.id).set(d).then(function(){ r.cleared = true; renderTalk(); }, function(){}); });
-      li.appendChild(x);
-    }
-    return li;
-  }
   function renderTalk(){
     var box = $("talk"); if (!box) return;
     var hadFocus = document.activeElement && document.activeElement.id === "talk-in", val = $("talk-in") ? $("talk-in").value : "";
-    clear(box); box.hidden = !live.sample && !talk.runs.length; if (box.hidden) return;
+    clear(box); box.hidden = !live.sample; if (box.hidden) return;
     var bar = el("form", "talk-bar");
     if (talk.dict && !talk.micOff){
       var mic = el("button", "talk-mic" + (talk.listening ? " on" : "")); mic.type = "button"; mic.appendChild(ico(talk.listening ? "stop" : "mic"));
@@ -246,20 +251,15 @@
       box.appendChild(card);
     }
     if (talk.workersErr && talk.turns.length) box.appendChild(el("p", "fine", talk.workersErr));
-    var runs = talk.runs.filter(function(r){ return !r.cleared && (Date.now() - +new Date(r.sentAt || 0) < 7 * 86400000); }).sort(function(a, b){ return String(b.sentAt).localeCompare(String(a.sentAt)); }).slice(0, 6);
-    if (runs.length){
-      var ul = el("ul", "runs"); ul.setAttribute("aria-label", "Work handed to your projects");
-      runs.forEach(function(r){ ul.appendChild(runLine(r)); });
-      box.appendChild(ul);
-    }
   }
   function talkRuns(docs){
     talk.runs = (docs || []).filter(function(d){ return d && /^r[a-z0-9]{6,20}$/.test(d.id) && typeof d.project === "string"; }).map(function(d){
       return { id: d.id, project: String(d.project).slice(0, 80), worker: String(d.worker || ""), title: String(d.title || "").slice(0, 80), brief: String(d.brief || ""),
-               status: ["sending", "sent", "done", "blocked", "failed"].indexOf(d.status) > -1 ? d.status : "sent", sentAt: String(d.sentAt || ""), doneAt: String(d.doneAt || ""),
-               summary: String(d.summary || "").slice(0, 400), link: String(d.link || ""), cleared: d.cleared === true };
+               status: ["queued", "sending", "sent", "working", "done", "review", "blocked", "failed"].indexOf(d.status) > -1 ? d.status : "sent", sentAt: String(d.sentAt || ""),
+               startedAt: String(d.startedAt || ""), doneAt: String(d.doneAt || ""),
+               summary: String(d.summary || "").slice(0, 400), note: String(d.note || "").slice(0, 200), link: String(d.link || ""), cleared: d.cleared === true };
     });
-    renderTalk();
+    que.loaded = true; renderQueue(); queuePump();
   }
   window.claude.use("dictation").then(function(d){ if (d && typeof d.start === "function") wireDictation(d); }, function(){});
   window.claude.use("tts").then(function(t){ if (t && typeof t.speak === "function"){ talk.tts = t; renderTalk(); } }, function(){});

@@ -19,6 +19,11 @@
           "outlook_modify_labels",
           "outlook_send_mail",
           "outlook_create_draft",
+          "outlook_create_reply_draft",
+          "outlook_create_reply_all_draft",
+          "outlook_update_draft",
+          "outlook_send_draft",
+          "read_resource",
           "search_people",
           "outlook_calendar_search"
         ]
@@ -31,7 +36,11 @@
           "label_thread",
           "unlabel_thread",
           "send_message",
-          "create_draft"
+          "create_draft",
+          "get_message",
+          "list_drafts",
+          "get_draft",
+          "update_draft"
         ]
       },
       {

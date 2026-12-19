@@ -4,6 +4,7 @@
   <header class="bar">
     <div class="bar-title"><b>Daily Desk</b><span id="stamp">Loading your desk</span><span id="live"></span></div>
     <div class="bar-tools">
+      <button class="ksearch" id="chat-open" type="button" aria-expanded="false" aria-controls="chat"><span>Ask Claude</span></button>
       <button class="icon-btn" id="refresh" type="button" hidden title="Read everything again now" aria-label="Read everything again now"></button>
       <button class="ksearch" id="kopen" type="button" aria-label="Search or jump, Command K"><span class="ks-i"></span><span>Search or jump</span><kbd id="kkey">⌘K</kbd></button>
     </div>
@@ -30,6 +31,8 @@
         <button class="tile" id="t-draft" type="button" data-go="sec-waiting"><b>0</b><span>drafts ready to send</span></button>
         <button class="tile" id="t-due" type="button" data-go="pg-calendar"><b>0</b><span>dates in the next 7 days</span></button>
       </div>
+
+      <section class="pane drafts" id="drafts" hidden></section>
 
       <section class="flow" id="flow" aria-label="Your email run" hidden></section>
 
@@ -85,10 +88,13 @@
           <select id="todo-list" aria-label="List" hidden></select>
           <button type="submit" id="todo-add" aria-label="Add to-do">Add</button>
         </form>
+        <div id="learned" class="learned" hidden></div>
         <div id="todo-body"></div>
         <p class="fine" id="todo-fresh"></p>
         <a class="btn line" id="todo-eos" href="https://eos.connectbeyondhealing.com/#/eos/todos" target="_blank" rel="noopener" hidden>Open To-Dos on the EOS dashboard</a>
       </section>
+
+      <section class="pane qtile" id="queue-tile" aria-label="Queue: work handed to your projects"></section>
 
       <section class="pane" id="fresh-wrap" hidden>
         <header><h2 id="fresh-h">New mail</h2></header>
@@ -101,11 +107,17 @@
       <div class="phead"><h1>Waiting on you</h1><p>Every thread where someone is waiting for a reply, a decision or a time from you.</p></div>
       <section class="pane snd-q" id="snd-q" aria-label="New senders" hidden></section>
       <section class="pane" id="sec-waiting">
-        <div class="seg" id="acts" role="group" aria-label="Filter by what is needed"></div>
+        <div class="acts-row"><div class="seg" id="acts" role="group" aria-label="Filter by what is needed"></div><span id="fold-sw"></span></div>
         <div class="chips" id="people" role="group" aria-label="Filter by person"></div>
         <div class="list" id="list"></div>
       </section>
       <details class="acc" id="cleared-wrap" hidden><summary id="cleared-sum">Cleared</summary><div class="acc-b"><div class="list" id="cleared"></div></div></details>
+    </section>
+
+    <section class="page" id="pg-queue" data-page="queue" hidden>
+      <div class="phead"><h1>Queue</h1><p>Work you have handed to your projects: what has come back to you, what is running, and what is waiting its turn.</p></div>
+      <section class="pane" id="queue-board"></section>
+      <section class="pane" id="queue-new"></section>
     </section>
 
     <section class="page" id="pg-focus" data-page="focus" hidden>
@@ -206,6 +218,7 @@
         <p class="fine">These are saved with your desk, so they follow you to every device.</p>
         <div class="set-row"><div><b>How I work email</b><small>Sorting adds a strip on Overview for your reply and context folders and your drafts</small></div><div class="seg sm" id="set-flow" role="group" aria-label="How I work email"></div></div>
         <div class="set-row"><div><b>What the desk may show</b><small>Anything else is counted and linked, with no name, subject or preview, and the desk does not pass it to Claude</small></div><div class="seg sm" id="set-pv" role="group" aria-label="What the desk may show"></div></div>
+        <div class="set-row" id="set-open-row"><div><b>Never filter my Institute inbox</b><small>Turn this on only if clients never write to it</small></div><button class="toggle" id="set-open" type="button" role="switch" aria-label="Never filter my Institute inbox"><i></i></button></div>
         <p class="fine" id="set-pv-own"></p>
         <div class="set-lists">
           <label class="set-sig"><span>Approved organizations, one per line</span><textarea id="set-pv-d" rows="5" placeholder="example.org"></textarea></label>
@@ -230,6 +243,11 @@
   </main>
 </div>
 
+<aside class="chat" id="chat" aria-label="Ask Claude" hidden>
+  <header><h2>Ask Claude</h2><button class="btn" id="chat-new" type="button">New chat</button><button class="x" id="chat-x" type="button" aria-label="Close chat">×</button></header>
+  <div class="chat-log" id="chat-log" aria-live="polite"></div>
+  <form id="chat-f"><textarea id="chat-in" rows="2" placeholder="Ask, or tell me what to do" aria-label="Message to Claude"></textarea><button class="btn main" id="chat-go" type="submit">Send</button></form>
+</aside>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <div class="upd" id="upd" role="status" hidden></div>
 

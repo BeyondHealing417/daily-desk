@@ -65,10 +65,12 @@ Word matching misses things, so it is never the only protection for an inbox tha
 The settings are one document, `desk/privacy`:
 
 ```
-{"mode": "approved", "domains": ["example.org"], "senders": ["name@example.com"], "words": ["extra private word"], "updatedAt": "..."}
+{"mode": "approved", "domains": ["example.org"], "senders": ["name@example.com"], "words": ["extra private word"], "open": [], "cleared": [], "updatedAt": "..."}
 ```
 
 - List only people who may be shown. **Never list clients, not even to block them:** a list of clients is itself private. They are protected by being left off.
+- `open: ["institute"]` turns filtering off for the Institute inbox. Use it only when the owner says clients never write there.
+- `cleared` is written by the page: codes for single emails she opened and found were not private.
 - Never approve a shared domain such as gmail.com. The desk refuses it.
 - If the organization keeps one approved list, copy its domains and addresses into this document.
 
@@ -100,10 +102,14 @@ Do the work the brief asks for, the way this project's instructions say this kin
 - Write to someone else's to-do list only if the brief asks for it. Every to-do gets a due date. No client or patient information anywhere.
 - If the brief concerns mail the desk treats as private, or you would need a decision that is [FIRST NAME]'s, stop and say what you need.
 
-When you finish or cannot go on, record the result: in the artifact with slug <DESK ARTIFACT SLUG>, merge into the document runs/<id> the fields status ("done" or "blocked"), summary (one or two plain sentences, under 300 characters, no client details), link (an https link to the draft, document or page you made, or ""), and doneAt (the time now, ISO). Then end with the same summary.
+When you start, merge into the document runs/<id> in the artifact with slug <DESK ARTIFACT SLUG> the fields status ("working") and note (a few plain words on what you are doing, no client details). Update note when you move to a new part of the work.
+
+When you finish or cannot go on, record the result: in the artifact with slug <DESK ARTIFACT SLUG>, merge into the document runs/<id> the fields status, summary (one or two plain sentences, under 300 characters, no client details), link (an https link to the draft, document or page you made, or ""), and doneAt (the time now, ISO). Then end with the same summary. Choose status by what [FIRST NAME] has to do next: "done" if nothing (the desk closes it), "review" if there is something for them to read or approve, such as a draft, and "blocked" if you need an answer or a decision, with the question as the summary. If the brief says it is a follow-up, it carries the earlier brief, what you reported then, and what they added: carry on from there.
 ```
 
 2. Merges into the desk's `desk/workers` document one line saying what the project is good at, keyed by the task's id: `{"about": {"<task id>": "Marketing copy, landing pages and mailers for BHI"}}`. The desk shows this to Claude when it decides where work goes.
+
+The Queue tile on Overview and the Queue page show every brief: back to the person, running, or queued. Work reported as "done" closes on its own; "review" and "blocked" come back, and the person can answer on the row and send it again. With more than one worker, the hand-off form offers "Best fit", which picks a project from the one-line descriptions in `desk/workers`, so keep those lines accurate. One project works on one brief at a time; the desk holds a second brief for the same project and starts it when the first reports back, as long as a desk is open. A brief with no word back after two hours moves to "Back to you" so it cannot block the queue.
 
 The desk finds workers by that name, so no desk setting is needed. Pausing or deleting the task removes the worker. When no project fits a piece of work, the desk says so; a new project is made by hand in Claude, and then given a worker the same way.
 
@@ -154,6 +160,7 @@ Write the `desk/config` document in the artifact's database. Fields (only the fi
 - `outlook.adsFolderId`, `gmail.adsLabelId`: only for File as ad (step 6).
 - `mail`: `flow` ("scan" or "folders"), and for folders `replyFolder`, `replyFolderId`, `contextFolder`, `contextFolderId`. The folder names default to "Claude - Draft Reply" and "Claude - Inform Vault".
 - `mail.autoDraft`: "off" (the default) or "approved". With "approved", the sweep drafts replies only to senders approved in the sender list.
+- `voice`: how she opens, sounds and signs off, used when the desk drafts a reply.
 - `ghlBcc`: the GoHighLevel log address, or "". The composer blind copies it on mail sent from the Institute inbox to anyone outside the organization, never when the message looks clinical, and shows a switch on every message.
 
 If you cannot write to the database, skip this: the desk asks for the essentials the first time it opens.
@@ -182,11 +189,12 @@ In the Claude desktop app, open the artifact, open its title menu and choose "In
 
 All of it lives in the artifact's own database, which only Jen can read or write.
 
-- `items/{id}`: one card per email thread waiting on her. Fields: `who`, `org`, `group`, `inbox` ("center" for Outlook, "institute" for Gmail), `action` ("reply", "decide", "do" or "schedule"), `priority` (1 to 3), `received` (YYYY-MM-DD), `due`, `subject`, `ask` (one plain sentence), `link`, `draftLink`, `sidebarFirst`, `sensitive` (true means sender and subject only, or nothing at all when only approved senders may show), `screened` (true once the sweep has checked the sender and the content against `desk/privacy`; without it an approved-only desk hides the card), `status` ("open" or "done"), `doneAt`, `doneBy`, `keepOpen`, `source` ("sweep" or "live").
+- `items/{id}`: one card per email thread waiting on her. Fields: `who`, `org`, `group`, `inbox` ("center" for Outlook, "institute" for Gmail), `action` ("reply", "decide", "do" or "schedule"), `priority` (1 to 3), `pin` (true only for a kind of card the person asked to keep at the very top of the board), `received` (YYYY-MM-DD), `due`, `subject`, `ask` (one plain sentence), `link`, `draftLink`, `sidebarFirst`, `sensitive` (true means sender and subject only, or nothing at all when only approved senders may show), `screened` (true once the sweep has checked the sender and the content against `desk/privacy`; without it an approved-only desk hides the card), `status` ("open" or "done"), `doneAt`, `doneBy`, `keepOpen`, `source` ("sweep" or "live").
 - `desk/latest`: written by the sweep, replaced in full each run: `date`, `generatedLabel` (like "7:14 AM"), `generatedAt`, `counts` {center, institute, noise}, `links`, `protectNotes`, `deadlines` [{date, label, who}], `calendar` [{date, time, title, owner, status, note, flag}], `eos`, `infra` (an empty object is fine), `fyi` [strings].
 - `desk/focus`: hers. Today's choices and protected work. The sweep reads it and never writes it.
 - `desk/people`: the Sidebar list. The sweep never writes it.
 - `runs/{id}`: one document per piece of work handed to a project: `project`, `worker`, `title`, `brief`, `status` ("sent", "done", "blocked" or "failed"), `sentAt`, `doneAt`, `summary`, `link`. The desk creates it; the worker fills in the result. `desk/workers`: what each worker is good at.
+- `desk/outbox`: drafts with a send time. The page sends them, only while it is open. The sweep never touches it.
 - `desk/privacy`: hers. Who may show on the desk. The sweep reads it and never writes it.
 - `senders/{id}`: the sender list, one document per sender, keyed by fingerprint (see "The sender list"). Fields: `email`, `name`, `status` ("approved", "pending" or "restricted"), `why`, `by` ("owner", "sweep", "page" or "history"), `firstSeen`, `decidedAt`, and for a pending sender on an approved-only desk, `link` instead of a name and address.
 - `desk/todo`: the page's saved copy of the To Do lists, for when the connector cannot be reached.
