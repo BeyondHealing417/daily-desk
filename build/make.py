@@ -10,7 +10,7 @@ icon=re.search(r'  var ICON = (\{.*?\});\n',js,re.S).group(1)
 # 1. shell replaces the old chrome block
 a=js.index('  /* ---------- app chrome'); b=js.index('  /* installed as an app')
 shell=open(S+'shell.js').read().replace('__ICON__',icon)
-js=js[:a]+'  var MS365 = "Microsoft 365", GMAIL = "Gmail";\n'+shell+js[b:]
+js=js[:a]+'  var MS365 = "Microsoft 365", GMAIL = "Gmail";\n'+open(S+'mailflow.js').read()+open(S+'senders.js').read()+shell+js[b:]
 # 2. new to-do renderer
 a=js.index('  /* which lists are folded open'); b=js.index('  /* quiet is the desk keeping itself current: same reads')
 js=js[:a]+open(S+'todo_render.js').read()+js[b:]
@@ -33,10 +33,10 @@ rep('''      t.done = done; t.doneAt = Date.now(); live.todo.at = new Date().toI
       if (done && !cb.undo) toast({ text: "Checked off: " + t.title, action: { label: "Undo", run: function(){ setTask(list, t, false, { undo: true }); } } });''')
 # 4b. the target button replaces the Choose for today text buttons
 m=re.search(r'    if \(!done && state\.db\)\{\n      var chosen = todayList\(\)\.some\(function\(t\)\{ return t\.itemId === it\.id; \}\);.*?acts\.appendChild\(pick\);\n    \}\n',js,re.S); assert m
-js=js.replace(m.group(0),'    if (!done) acts.appendChild(focusBtn({ text: (it.who || "") + ": " + (it.sensitive ? (it.subject || "") : (it.subject || it.ask || "")), itemId: it.id, link: safeUrl(it.link) }));\n')
+js=js.replace(m.group(0),'    if (!done && !it.masked) acts.appendChild(focusBtn({ text: (it.who || "") + ": " + (it.sensitive ? (it.subject || "") : (it.subject || it.ask || "")), itemId: it.id, link: safeUrl(it.link) }));\n')
 m=re.search(r'    if \(state\.db\)\{\n      var chosen = todayList\(\)\.some\(function\(x\)\{ return x\.itemId === "fresh:" \+ f\.key; \}\);.*?acts\.appendChild\(pick\);\n    \}\n',js,re.S); assert m
 js=js.replace(m.group(0),'')
-rep("    if (state.db){\n      var dn = el(\"button\", \"btn done\", \"Mark done\");","    acts.appendChild(focusBtn({ text: f.who + \": \" + f.subject, itemId: \"fresh:\" + f.key, link: f.link }));\n    if (state.db){\n      var dn = el(\"button\", \"btn done\", \"Mark done\");")
+rep("    if (state.db){\n      var dn = el(\"button\", \"btn done\", \"Mark done\");","    if (f.show === \"all\" && !(t && t.sensitive && pvMode() === \"approved\")) acts.appendChild(focusBtn({ text: f.who + \": \" + f.subject, itemId: \"fresh:\" + f.key, link: f.link }));\n    if (state.db){\n      var dn = el(\"button\", \"btn done\", \"Mark done\");")
 rep('function render(){ renderStamp(); renderFocus(); renderTiles();','function render(){ renderStamp(); renderFocus(); renderCal(); renderTiles();')
 # 3. tiles count up
 rep('function render(){ renderStamp(); renderFocus(); renderCal(); renderTiles();','function render(){ renderStamp(); renderFocus(); renderCal(); renderTiles(); ["t-open","t-old","t-draft","t-due"].forEach(function(id){ var n = $(id).firstElementChild; if (n) countTo(n, +n.textContent || 0); });')
@@ -47,22 +47,16 @@ rep('function render(){ renderStamp(); renderFocus(); renderCal(); renderTiles()
 rep('    if (quiet) loadTodo(false, true); else loadTodo(true);','    if (quiet) loadTodo(false, true); else { loadTodo(true); loadCal(); loadRocks(); }')
 # 4d. Mark done on new mail: an Institute thread stays gone after a reload, and is marked read in Gmail
 rep("      if (!at && known[\"institute|\" + norm(m.subject)]) return;","      var ghit = known[\"institute|\" + norm(m.subject)];\n      if (!at && ghit) return;\n      if (ghit && ghit.status === \"done\" && ghit.doneAt && at && at <= new Date(ghit.doneAt)) return;   /* done there too */")
-rep("    }).then(function(){ dropFresh(f); }, function(){\n      btn.disabled = false; showNote(\"That change did not save. Check your connection and try again.\");","    }).then(function(){\n      dropFresh(f);\n      if (f.inbox === \"institute\" && f.threadId && live.mcp) live.mcp.callTool(\"Gmail\", \"unlabel_thread\", { threadId: f.threadId, labelIds: [\"UNREAD\"] }).then(function(){}, function(){});\n      toast({ text: \"Done: \" + f.subject, ms: 5000, link: f.link ? { label: \"Open email\", url: f.link } : null });\n    }, function(){\n      btn.disabled = false; showNote(\"That change did not save. Check your connection and try again.\");")
+rep("    }).then(function(){ dropFresh(f); }, function(){\n      btn.disabled = false; showNote(\"That change did not save. Check your connection and try again.\");","    }).then(function(){\n      dropFresh(f);\n      if (f.inbox === \"institute\" && f.threadId && live.mcp) live.mcp.callTool(\"Gmail\", \"unlabel_thread\", { threadId: f.threadId, labelIds: [\"UNREAD\"] }).then(function(){}, function(){});\n      toast({ text: f.show === \"all\" && !t.sensitive ? \"Done: \" + f.subject : \"Done.\", ms: 5000, link: f.link ? { label: \"Open email\", url: f.link } : null });\n    }, function(){\n      btn.disabled = false; showNote(\"That change did not save. Check your connection and try again.\");")
 # 5. new mail wording, the address book, the status strip
-rep('''$("fresh-h").textContent = "New since the sweep (" + list.length + ")";''','''$("fresh-h").textContent = "New mail (" + list.length + ")";''')
-rep('''"Read live from your inboxes. The next sweep turns these into cards and drafts."''','''"Read live from your inboxes. The next sweep reads each one in full and writes the drafts."''')
+rep('''$("fresh-h").textContent = "New since the sweep (" + list.length + ")";''','''$("fresh-h").textContent = (folderFlow() ? "To sort (" : "New mail (") + list.length + ")";''')
+rep('''"Read live from your inboxes. The next sweep turns these into cards and drafts."''','''(folderFlow() ? "The newest mail in your inbox. Send each one to your reply or context folder, or mark it done." : "Read live from your inboxes. The next sweep reads each one in full and writes the drafts.")''')
 rep('''    parseEos();
     var times''','''    parseEos();
     bookHarvest();
     var times''')
 rep('''      db.doc("desk/todo").onSnapshot(function(snap){''','''      db.doc("desk/book2").onSnapshot(function(snap){
-        var d = snap.exists ? snap.data() : null;
-        (d && Array.isArray(d.list) ? d.list : []).forEach(function(p){
-          if (!p || typeof p.email !== "string") return;
-          bookAdd(p.name, p.email, 0);
-          var e = book.map[cleanEmail(p.email)]; if (e && typeof p.n === "number" && p.n > e.n) e.n = p.n;
-        });
-        book.dirty = false;
+        state.book = snap.exists ? snap.data() : null; bookLoad();
       }, function(){});
       db.doc("desk/mail-links").onSnapshot(function(snap){ mlLoad(snap.exists ? snap.data() : null); }, function(){});
       db.doc("desk/todo").onSnapshot(function(snap){''')

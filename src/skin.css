@@ -580,3 +580,33 @@ dialog#palette{ border-radius:20px;background:var(--pop);border-color:var(--edge
 .setup-f input{ padding:9px 11px;font-size:14px }
 .setup-err{ margin:0;min-height:1em;color:var(--crit);font-size:12.5px }
 .setup-card .btn.main{ grid-row:auto;justify-self:start;padding:8px 16px }
+
+/* ---------- the email run: sort, reply, keep, approve ---------- */
+.flow{ border-radius:var(--r);background:var(--g-pane);border:1px solid var(--edge-soft);box-shadow:var(--lift);padding:14px 16px }
+.fl-steps{ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px }
+.fl-step{ position:relative;display:grid;gap:2px;text-align:left;padding:12px 14px;border-radius:var(--r-tile);border:1px solid transparent;background:var(--g-inset);color:inherit;transition:background-color .2s,border-color .2s }
+.fl-step:hover{ background:var(--g-tile) } .fl-step.on{ border-color:var(--edge);background:var(--g-hi) }
+.fl-step b{ font-family:var(--display);font-size:26px;font-weight:500;line-height:1.1;font-variant-numeric:tabular-nums }
+.fl-step span{ font-size:13.5px } .fl-step small{ color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap } .fl-step small.bad{ color:var(--crit) }
+.fl-list{ list-style:none;margin:10px 0 0;padding:0;display:grid;gap:2px;max-height:340px;overflow-y:auto }
+.fl-list li{ display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:8px 10px;border-radius:11px } .fl-list li:hover{ background:var(--g-tile) }
+.fl-list b{ display:block;font-weight:500;font-size:13.5px;overflow-wrap:anywhere } .fl-list small{ display:block;color:var(--muted);font-size:12.5px;overflow-wrap:anywhere }
+.fl-list time{ color:var(--faint);font-size:12px;white-space:nowrap } .fl-list li.priv b,.fl-list li.priv small{ color:var(--muted) } .fl-list li.fine{ display:block;color:var(--muted);font-size:13px }
+.fl-foot{ display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:12px } .fl-foot p{ flex:1 1 260px;margin:0;font-size:12.5px;color:var(--muted) }
+.tag.priv{ background:rgba(131,181,188,.2);color:#b9d7db }
+#cm-ghl-row .fine{ margin:0;font-size:12.5px;color:var(--muted) } #cm-ghl:disabled{ opacity:.45 }
+.setmail h2::before{ display:none } .setmail .fine{ margin:4px 0 10px;font-size:12.5px;color:var(--muted) }
+.setmail .set-row{ flex-wrap:wrap } .set-lists{ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px }
+@media (max-width:900px){ .set-lists{ grid-template-columns:minmax(0,1fr) } }
+@media (max-width:720px){ .fl-steps{ grid-template-columns:repeat(2,minmax(0,1fr)) } .fl-list time{ display:none } .fl-list li{ grid-template-columns:minmax(0,1fr) auto } }
+
+/* ---------- the sender list ---------- */
+.snd-q{ margin-bottom:14px }
+.snd-head{ display:flex;align-items:center;gap:12px } .snd-head > div{ flex:1;min-width:0 }
+.snd-head b{ display:block;font-weight:500 } .snd-head small{ display:block;color:var(--muted);font-size:12.5px;margin-top:2px }
+.snd-list{ list-style:none;margin:10px 0 0;padding:0;display:grid;gap:2px;max-height:420px;overflow-y:auto }
+.snd-list li{ display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:11px } .snd-list li:hover{ background:var(--g-tile) }
+.snd-list li > div:first-child{ flex:1;min-width:0 } .snd-list b{ display:block;font-weight:500;font-size:13.5px;overflow-wrap:anywhere } .snd-list small{ display:block;color:var(--muted);font-size:12.5px;overflow-wrap:anywhere }
+.snd-list .acts{ display:flex;gap:6px;flex:none }
+.set-snd input[type=search]{ width:100%;margin:6px 0 4px;padding:8px 11px }
+.nodraft{ margin-top:4px;font-size:12.5px;color:var(--muted) }

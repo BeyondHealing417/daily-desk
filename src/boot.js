@@ -12,6 +12,8 @@ var CONFIG_DEFAULTS = {
   gmail: { address: "", describe: "my Beyond Healing Institute inbox in Gmail", adsLabelId: "" },
   eosSheet: { id: "", rocksRange: "Q4 Rocks!A13:D30", ownerMatch: "" },
   todo: { server: "Connectbeyondhealing MCP", mineMatch: "" },
+  mail: { flow: "scan", replyFolder: "Claude - Draft Reply", replyFolderId: "", contextFolder: "Claude - Inform Vault", contextFolderId: "", autoDraft: "off" },
+  ghlBcc: "",
   team: ["Bridger", "Jen", "Ryan", "Talita", "Caleb"],
   writingRules: ""
 };

@@ -538,11 +538,13 @@
   function mlMail(){
     var out = [];
     (live.fresh || []).forEach(function(f){
+      if (f.show !== "all") return;
       var tri = live.triage[f.key] || {};
       out.push({ key: "f:" + f.key, who: String(f.who || ""), subject: tri.sensitive ? "" : String(f.subject || ""), snippet: tri.sensitive ? "" : String(tri.line || f.snippet || "").slice(0, 240),
                  at: f.at ? +new Date(f.at) : Date.now(), link: safeUrl(f.link), sensitive: !!tri.sensitive });
     });
     openItems().forEach(function(i){
+      if (i.masked) return;
       out.push({ key: "c:" + i.id, who: String(i.who || ""), subject: i.sensitive ? "" : String(i.subject || ""), snippet: i.sensitive ? "" : String(i.ask || "").slice(0, 240),
                  at: parseDay(i.received) ? +parseDay(i.received) : Date.now(), link: safeUrl(i.link), sensitive: !!i.sensitive, card: true });
     });
