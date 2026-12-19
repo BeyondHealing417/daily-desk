@@ -21,7 +21,7 @@ Beyond Healing's Daily Desk: one page on each person's Claude that shows what is
    ```
    python3 build/make.py
    python3 tests/mktest.py
-   for t in talk_test mail_test desk_test tr_test arr_test boot_test; do python3 tests/$t.py; done
+   for t in talk_test queue_test mail_test desk_test tr_test arr_test boot_test; do python3 tests/$t.py; done
    ```
    The tests run the desk against example data in `tests/fake.js` (Playwright with Chromium).
 4. Commit `src/`, `dist/`, `VERSION` and `CHANGELOG.md` together in a pull request. The check on the pull request rebuilds `dist/` and fails if it does not match. Merging to `main` is the release: within ten minutes the EOS dashboard's `desk_release` tool reports the new version and every desk offers it.

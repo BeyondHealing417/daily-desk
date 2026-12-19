@@ -3,11 +3,13 @@
   ICON.gear = "<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z\"/>";
   ICON.left = "<path d=\"M15 6l-6 6 6 6\"/>"; ICON.right = "<path d=\"M9 6l6 6-6 6\"/>";
   ICON.copy = "<rect x=\"9\" y=\"9\" width=\"11\" height=\"11\" rx=\"2.5\"/><path d=\"M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15\"/>";
+  ICON.queue = "<path d=\"M4 6h11M4 12h11M4 18h6\"/><path d=\"M16 14.5l5 3-5 3z\"/>";
   ICON.up = "<path d=\"M6 15l6-6 6 6\"/>"; ICON.down = "<path d=\"M6 9l6 6 6-6\"/>";
   var LEAF = "M20 4C10 4 4 9 4 16c0 1.5.3 2.8.8 4C6 14 10 10 16 8c-5 3-8 7-9.5 12.5 1 .3 2 .5 3 .5C16 21 20 15 20 4z";
   var PAGES = [
     { id: "overview", label: "Overview", icon: "grid", fixed: true },
     { id: "mail", label: "Waiting", long: "Waiting on you", icon: "clock", count: "n-wait" },
+    { id: "queue", label: "Queue", long: "Queue: work handed to your projects", icon: "queue", count: "n-queue" },
     { id: "focus", label: "Focus", icon: "target", count: "n-today" },
     { id: "calendar", label: "Calendar", icon: "calendar", count: "n-dates" },
     { id: "eos", label: "EOS", icon: "flag" },
@@ -1184,6 +1186,11 @@
       var now = tilesIn(k), ids = now.map(function(t){ return t.getAttribute("data-tile"); });
       arr.slots[k] = ids.slice();
       var want = arr.saved[k];
+      /* a tile added by an update joins a saved layout at its usual place instead of resetting it */
+      if (Array.isArray(want) && want.length){
+        want = want.filter(function(id){ return ids.indexOf(id) > -1; });
+        ids.forEach(function(id, i){ if (want.indexOf(id) < 0) want.splice(Math.min(i, want.length), 0, id); });
+      }
       if (!Array.isArray(want) || want.length !== ids.length || want.slice().sort().join("|") !== ids.slice().sort().join("|")) return;
       /* put each wanted tile into its slot, one trade at a time */
       for (var i = 0; i < want.length; i++){

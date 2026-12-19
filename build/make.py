@@ -89,7 +89,7 @@ def r(a,b,n=1):
 # ---- one file for everyone: settings come from each desk's storage ----
 VERSION=open(R+'VERSION').read().strip()
 assert h.count('  /* installed as an app')==1
-h=h.replace('  /* installed as an app', open(S+'talk.js').read()+open(S+'update.js').read()+'  /* installed as an app',1)
+h=h.replace('  /* installed as an app', open(S+'fold.js').read()+open(S+'talk.js').read()+open(S+'queue.js').read()+open(S+'update.js').read()+'  /* installed as an app',1)
 r('<script>\n(function(){\n  var ACTS = [["all","All"]','<script>\nfunction deskMain(){\n(function(){\n  var ACTS = [["all","All"]')
 tail='})();\n</script>\n</body>\n</html>\n'
 assert h.endswith(tail)

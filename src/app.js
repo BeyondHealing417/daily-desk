@@ -60,6 +60,7 @@
       b.addEventListener("click", function(){ state.person = state.person === name ? "" : name; render(); });
       pb.appendChild(b);
     });
+    foldSwitch($("fold-sw"), open.filter(function(i){ return (state.act === "all" || i.action === state.act) && (!state.person || (i.group || i.who) === state.person); }));
   }
 
   function card(it){
@@ -132,6 +133,7 @@
     acts.appendChild(b);
     c.appendChild(acts);
     if (tray) c.appendChild(tray);
+    if (!done) foldCard(c, it, r1);
     return c;
   }
 
@@ -323,9 +325,8 @@
     var open = openItems().filter(function(i){
       return (state.act === "all" || i.action === state.act) &&
              (!state.person || (i.group || i.who) === state.person);
-    }).sort(function(a, b){
-      return (a.priority || 3) - (b.priority || 3) || String(a.received).localeCompare(String(b.received));
-    });
+    }).sort(boardOrder);
+    if (state.loaded) foldPrune();
     renderSnd();
     var box = $("list"); clear(box);
     if (!open.length){

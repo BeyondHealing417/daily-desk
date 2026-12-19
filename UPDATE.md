@@ -48,7 +48,14 @@ Version 1.2.0 adds the talk bar. Its declaration adds `dictation`, `tts` and the
 
 ## Coming to 1.3.0
 
-Version 1.3.0 adds Microsoft 365 and Gmail tools: reading one email or draft, and creating, changing and sending drafts. Tell the person what is new before you declare them, then declare before publishing as step 4 says. The desk sends only what the person sends or schedules. `desk/privacy` gains `open` (inboxes that are not filtered) and `cleared`; never set either one unless the person asks.
+Version 1.3.0 adds folding cards and the Queue. The declaration does not change. Two optional follow-ups, each done only if the person wants it:
+
+- Workers can now show progress. Add this sentence to each `Daily Desk worker: <project>` task's prompt, before "When you finish": "When you start, merge into runs/<id> the fields status "working" and note (a few plain words on what you are doing, no client details), and update note when you move to a new part of the work." Without it, running work shows as running with no note.
+- To pin a kind of card to the top of Waiting on you (for example a bank's exception notices), add a line to the sweep's prompt naming what to pin, so it writes `pin: true` on those cards. Name it by sender or subject, never by a client.
+
+## Coming to 1.4.0
+
+Version 1.4.0 adds Microsoft 365 and Gmail tools: reading one email or draft, and creating, changing and sending drafts. Tell the person what is new before you declare them, then declare before publishing as step 4 says. The desk sends only what the person sends or schedules. `desk/privacy` gains `open` (inboxes that are not filtered) and `cleared`; never set either one unless the person asks.
 
 ## 7. Report
 

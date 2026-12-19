@@ -218,8 +218,7 @@ a.pk,a.pk small{text-decoration:none}
 .tedit button:hover{background:rgba(255,255,255,.18)}
 summary .behind{color:var(--muted);font-weight:400}
 
-/* ============================================================
-   Skin: layered glass, an icon rail, one page at a time.
+/* =====================================================   Skin: layered glass, an icon rail, one page at a time.
    Layers, from the back: what is behind the window (or the brand
    field in a browser), the frame, a pane, a tile inside a pane.
    Tint and accent are set on <html> by Settings.
@@ -356,7 +355,7 @@ input[type=checkbox]:checked::after{ content:"";width:9px;height:5px;border-left
 .seg button[aria-pressed="true"] i,.seg button[aria-selected="true"] i{ background:var(--accent);color:#1b2a25 }
 .seg-thumb{ position:absolute;top:4px;left:0;height:calc(100% - 8px);width:0;border-radius:999px;background:rgba(255,255,255,.2);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.32), 0 4px 12px -4px rgba(0,0,0,.3);transition:transform .5s var(--ease),width .5s var(--ease);pointer-events:none }
-#sec-waiting .seg{ margin-bottom:10px }
+#sec-waiting .acts-row{ margin-bottom:10px }
 
 /* ---------- what the desk is reading ---------- */
 .health{ display:flex;flex-wrap:wrap;gap:6px }
@@ -879,6 +878,42 @@ dialog#palette{ border-radius:20px;background:var(--pop);border-color:var(--edge
 #chat-open[aria-expanded="true"]{ background:var(--g-hi);color:var(--ink) }
 @media (min-width:1100px){ .chatting main.main{ margin-right:396px } .chatting .toasts{ right:412px } }
 @media (max-width:900px){ .dr{ grid-template-columns:minmax(0,1fr) } }
+
+/* fold cards on Waiting on you */
+.fold-b{ flex:none;width:24px;height:24px;margin:-2px 0 -2px -6px;padding:0;border:0;border-radius:8px;background:transparent;display:grid;place-items:center;color:var(--muted) }
+.fold-b:hover{ background:var(--g-tile) }
+.fold-b svg.i{ width:13px;height:13px;transition:transform .3s var(--ease) }
+.fold-b[aria-expanded=true] svg.i{ transform:rotate(90deg) }
+.card .fold-due{ display:none } .card.folded .fold-due{ display:inline }
+.card.folded > *:not(:first-child){ display:none }
+.card.folded{ padding-top:9px;padding-bottom:9px }
+.tag.pin{ color:var(--accent) }
+.acts-row{ display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap }
+/* the queue */
+.qtile{ display:grid;gap:12px;cursor:pointer }
+.qtile > header,#queue-new > header{ display:flex;align-items:center;justify-content:space-between;gap:10px }
+.qstats{ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px }
+.qstats > div{ padding:10px 12px;border-radius:14px;background:var(--g-inset);display:grid;gap:1px }
+.qstats b{ font-family:var(--display);font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--muted) }
+.qstats span{ font-size:12px;color:var(--muted) }
+.qstats .has b{ color:var(--ink) } .qstats .q-back.has b{ color:var(--accent) }
+.qlist{ list-style:none;margin:0;padding:0;display:grid;gap:4px }
+.qrow{ padding:9px 12px;border-radius:12px;background:var(--g-inset);border-left:2px solid var(--edge);display:grid;gap:8px }
+.qtop{ display:flex;align-items:center;gap:10px;min-width:0 }
+.qtext{ flex:1;min-width:0 } .qtext b{ display:block;font-weight:500;font-size:13.5px;overflow-wrap:anywhere } .qtext small{ display:block;color:var(--muted);font-size:12.5px;overflow-wrap:anywhere }
+.qdot{ flex:none;width:7px;height:7px;border-radius:50%;background:var(--edge) }
+.qrow.q-done{ border-left-color:#8fc3a8 } .qrow.q-done .qdot{ background:#8fc3a8 }
+.qrow.q-need{ border-left-color:var(--crit) } .qrow.q-need .qdot{ background:var(--crit) }
+.qrow.q-running{ border-left-color:var(--accent) } .qrow.q-running .qdot{ background:var(--accent);animation:qpulse 1.6s ease-in-out infinite }
+@keyframes qpulse{ 50%{ opacity:.35 } }
+[data-motion=reduced] .qrow.q-running .qdot{ animation:none }
+.qbrief{ padding:2px 0 4px 28px;display:grid;gap:4px } .qbrief p{ margin:0;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink) }
+#queue-board{ display:grid;gap:18px }
+.qg{ display:grid;gap:8px } .qg h2{ display:flex;align-items:center;gap:8px;margin:0 }
+.qg h2 em{ font-style:normal;font:400 11.5px var(--body);min-width:22px;height:20px;padding:0 7px;border-radius:999px;display:grid;place-items:center;background:rgba(255,255,255,.12);color:var(--muted) }
+.qform{ display:grid;gap:8px;margin-top:10px } .qform-r{ display:flex;gap:8px;align-items:center } .qform-r.end{ justify-content:flex-end }
+.qform-r select{ flex:none;max-width:45% } .qform-r input{ flex:1;min-width:0 } .qform textarea{ width:100%;line-height:1.45 }
+.qform small.warn{ flex:1;color:#ecd49f;font-size:12.5px }
 </style>
 </head>
 <body>
@@ -977,6 +1012,8 @@ dialog#palette{ border-radius:20px;background:var(--pop);border-color:var(--edge
         <a class="btn line" id="todo-eos" href="https://eos.connectbeyondhealing.com/#/eos/todos" target="_blank" rel="noopener" hidden>Open To-Dos on the EOS dashboard</a>
       </section>
 
+      <section class="pane qtile" id="queue-tile" aria-label="Queue: work handed to your projects"></section>
+
       <section class="pane" id="fresh-wrap" hidden>
         <header><h2 id="fresh-h">New mail</h2></header>
         <div class="sub" id="fresh-sub" style="margin:-4px 0 10px"></div>
@@ -988,11 +1025,17 @@ dialog#palette{ border-radius:20px;background:var(--pop);border-color:var(--edge
       <div class="phead"><h1>Waiting on you</h1><p>Every thread where someone is waiting for a reply, a decision or a time from you.</p></div>
       <section class="pane snd-q" id="snd-q" aria-label="New senders" hidden></section>
       <section class="pane" id="sec-waiting">
-        <div class="seg" id="acts" role="group" aria-label="Filter by what is needed"></div>
+        <div class="acts-row"><div class="seg" id="acts" role="group" aria-label="Filter by what is needed"></div><span id="fold-sw"></span></div>
         <div class="chips" id="people" role="group" aria-label="Filter by person"></div>
         <div class="list" id="list"></div>
       </section>
       <details class="acc" id="cleared-wrap" hidden><summary id="cleared-sum">Cleared</summary><div class="acc-b"><div class="list" id="cleared"></div></div></details>
+    </section>
+
+    <section class="page" id="pg-queue" data-page="queue" hidden>
+      <div class="phead"><h1>Queue</h1><p>Work you have handed to your projects: what has come back to you, what is running, and what is waiting its turn.</p></div>
+      <section class="pane" id="queue-board"></section>
+      <section class="pane" id="queue-new"></section>
     </section>
 
     <section class="page" id="pg-focus" data-page="focus" hidden>
@@ -1195,6 +1238,7 @@ function deskMain(){
       b.addEventListener("click", function(){ state.person = state.person === name ? "" : name; render(); });
       pb.appendChild(b);
     });
+    foldSwitch($("fold-sw"), open.filter(function(i){ return (state.act === "all" || i.action === state.act) && (!state.person || (i.group || i.who) === state.person); }));
   }
 
   function card(it){
@@ -1258,6 +1302,7 @@ function deskMain(){
     acts.appendChild(b);
     c.appendChild(acts);
     if (tray) c.appendChild(tray);
+    if (!done) foldCard(c, it, r1);
     return c;
   }
 
@@ -1454,9 +1499,8 @@ function deskMain(){
     var open = openItems().filter(function(i){
       return (state.act === "all" || i.action === state.act) &&
              (!state.person || (i.group || i.who) === state.person);
-    }).sort(function(a, b){
-      return (a.priority || 3) - (b.priority || 3) || String(a.received).localeCompare(String(b.received));
-    });
+    }).sort(boardOrder);
+    if (state.loaded) foldPrune();
     renderSnd();
     var box = $("list"); clear(box);
     if (!open.length){
@@ -2777,11 +2821,13 @@ function deskMain(){
   ICON.gear = "<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z\"/>";
   ICON.left = "<path d=\"M15 6l-6 6 6 6\"/>"; ICON.right = "<path d=\"M9 6l6 6-6 6\"/>";
   ICON.copy = "<rect x=\"9\" y=\"9\" width=\"11\" height=\"11\" rx=\"2.5\"/><path d=\"M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15\"/>";
+  ICON.queue = "<path d=\"M4 6h11M4 12h11M4 18h6\"/><path d=\"M16 14.5l5 3-5 3z\"/>";
   ICON.up = "<path d=\"M6 15l6-6 6 6\"/>"; ICON.down = "<path d=\"M6 9l6 6 6-6\"/>";
   var LEAF = "M20 4C10 4 4 9 4 16c0 1.5.3 2.8.8 4C6 14 10 10 16 8c-5 3-8 7-9.5 12.5 1 .3 2 .5 3 .5C16 21 20 15 20 4z";
   var PAGES = [
     { id: "overview", label: "Overview", icon: "grid", fixed: true },
     { id: "mail", label: "Waiting", long: "Waiting on you", icon: "clock", count: "n-wait" },
+    { id: "queue", label: "Queue", long: "Queue: work handed to your projects", icon: "queue", count: "n-queue" },
     { id: "focus", label: "Focus", icon: "target", count: "n-today" },
     { id: "calendar", label: "Calendar", icon: "calendar", count: "n-dates" },
     { id: "eos", label: "EOS", icon: "flag" },
@@ -3962,6 +4008,11 @@ function deskMain(){
       var now = tilesIn(k), ids = now.map(function(t){ return t.getAttribute("data-tile"); });
       arr.slots[k] = ids.slice();
       var want = arr.saved[k];
+      /* a tile added by an update joins a saved layout at its usual place instead of resetting it */
+      if (Array.isArray(want) && want.length){
+        want = want.filter(function(id){ return ids.indexOf(id) > -1; });
+        ids.forEach(function(id, i){ if (want.indexOf(id) < 0) want.splice(Math.min(i, want.length), 0, id); });
+      }
       if (!Array.isArray(want) || want.length !== ids.length || want.slice().sort().join("|") !== ids.slice().sort().join("|")) return;
       /* put each wanted tile into its slot, one trade at a time */
       for (var i = 0; i < want.length; i++){
@@ -5445,6 +5496,65 @@ function deskMain(){
   document.addEventListener("visibilitychange", function(){ if (!document.hidden) setTimeout(function(){ mlMatch(false); }, 1500); });
   $("refresh").addEventListener("click", function(){ setTimeout(function(){ mlMatch(true); }, 4000); });
 
+  /* ---------- fold cards on Waiting on you ----------
+     A caret on each card's top row. Folded, a card shows only that row, with its due date moved up
+     beside the wait. The desk remembers each card on this device. "Fold all" sets what new cards do;
+     priority 1 and pinned cards always start open, so the urgent ones never hide. */
+  var fold = { map: null, all: false };
+  function foldLoad(){
+    if (fold.map) return;
+    var m = store("desk.cardFolds"); fold.map = m && typeof m === "object" && !Array.isArray(m) ? m : {};
+    fold.all = store("desk.cardFoldAll") === true;
+  }
+  function foldSave(){ store("desk.cardFolds", fold.map); store("desk.cardFoldAll", fold.all); }
+  function foldStartsOpen(it){ return it.priority === 1 || it.pin === true; }
+  function isFolded(it){
+    foldLoad();
+    if (fold.map[it.id] !== undefined) return fold.map[it.id] === true;
+    return fold.all && !foldStartsOpen(it);
+  }
+  function foldCard(c, it, r1){
+    var who = it.masked ? "this email" : (it.who || "this email");
+    var b = el("button", "fold-b"); b.type = "button"; b.appendChild(ico("right"));
+    function paint(){
+      var f = isFolded(it);
+      c.classList.toggle("folded", f);
+      b.setAttribute("aria-expanded", f ? "false" : "true");
+      b.setAttribute("aria-label", (f ? "Show" : "Hide") + " details for " + who);
+    }
+    b.addEventListener("click", function(){ fold.map[it.id] = !isFolded(it); foldSave(); paint(); renderChips(); });
+    r1.insertBefore(b, r1.firstChild);
+    if (it.pin === true) r1.appendChild(el("span", "tag pin", "Pinned"));
+    var due = parseDay(it.due);
+    if (due) r1.appendChild(el("span", "due fold-due", "Due " + shortDay(due)));
+    paint();
+  }
+  /* the switch beside the filters: one press folds or opens every card in view */
+  function foldSwitch(box, open){
+    foldLoad(); if (!box) return; clear(box);
+    if (!open.length) return;
+    /* cards that start open do not count toward the label, or it would never change to "Open all" */
+    var rest = open.filter(function(i){ return !foldStartsOpen(i); });
+    var anyOpen = (rest.length ? rest : open).some(function(i){ return !isFolded(i); });
+    var b = el("button", "btn line fold-all", anyOpen ? "Fold all" : "Open all"); b.type = "button";
+    b.addEventListener("click", function(){
+      fold.all = anyOpen; fold.map = {};
+      if (anyOpen) open.forEach(function(i){ if (foldStartsOpen(i)) fold.map[i.id] = false; });
+      foldSave(); renderChips(); renderList();
+    });
+    box.appendChild(b);
+  }
+  /* forget cards that are no longer on the board */
+  function foldPrune(){
+    foldLoad();
+    var live2 = {}, changed = false; state.items.forEach(function(i){ live2[i.id] = 1; });
+    Object.keys(fold.map).forEach(function(k){ if (!live2[k]){ delete fold.map[k]; changed = true; } });
+    if (changed) foldSave();
+  }
+  /* pinned cards sit above everything, then priority, then the longest wait */
+  function boardOrder(a, b){
+    return ((b.pin === true) - (a.pin === true)) || (a.priority || 3) - (b.priority || 3) || String(a.received).localeCompare(String(b.received));
+  }
   /* ---------- talk to the desk, and hand work to your projects ----------
      A conversation on Overview, by microphone or keyboard. Claude answers from what the desk is
      allowed to show, and proposes a plan: to-dos to add, an email to put in the composer, work to
@@ -5467,13 +5577,13 @@ function deskMain(){
       talk.workers = harvest(r && r.payload, function(o){ return typeof o.id === "string" && /^trig_/.test(o.id) && typeof o.name === "string"; })
         .filter(function(t){ if (seen[t.id] || t.enabled === false || !/^Daily Desk worker:\s*\S/i.test(t.name)) return false; seen[t.id] = 1; return true; })
         .map(function(t){ var p = t.name.replace(/^Daily Desk worker:\s*/i, "").trim().slice(0, 80); return { id: t.id, project: p, about: String(talk.about[t.id] || "").slice(0, 300) }; });
-      talk.workersErr = ""; renderTalk(); return talk.workers;
+      talk.workersErr = ""; renderTalk(); renderQueue(); queuePump(); return talk.workers;
     }, function(e){
       var c = String((e && e.code) || "");
       talk.workers = [];
       talk.workersErr = c === "server_not_connected" || c === "not_in_manifest" || c === "blocked_by_policy" || c === "needs_reauth"
         ? "Handing work to projects is not set up on this desk yet. Your Claude can set it up: ask it to follow \"Workers\" in SETUP.md." : "";
-      renderTalk(); return [];
+      renderTalk(); renderQueue(); return [];
     });
   }
 
@@ -5538,19 +5648,39 @@ function deskMain(){
 
   /* run the plan: only ever from the person's own click */
   function runId(){ return "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
-  function doDispatch(a){
-    var id = runId(), doc = { project: a.worker.project, worker: a.worker.id, title: a.title, brief: a.brief.slice(0, 600), status: "sending", sentAt: new Date().toISOString(), summary: "", link: "" };
-    var text = "RUN " + id + "\nFrom " + CONFIG.ownerName + "'s Daily Desk.\n\n" + a.brief + "\n\nWhen you finish, or cannot go on, record the result in the desk under runs/" + id + " as your standing instructions say.";
-    return (state.db ? state.db.doc("runs/" + id).set(doc) : Promise.resolve()).then(function(){
-      return live.mcp.callTool(CCR, "fire_trigger", { trigger_id: a.worker.id, text: text });
+  /* a run is the desk's record of one piece of handed-off work. One project works on one run at a time:
+     a second brief for the same project waits in the queue and starts when the one ahead of it reports back. */
+  var Q_STALE = 2 * 3600000, Q_OLD = 24 * 3600000;
+  function runActive(r){ return (r.status === "sending" || r.status === "sent" || r.status === "working") && Date.now() - +new Date(r.startedAt || r.sentAt || 0) < Q_STALE; }
+  function runDoc(r){ var d = {}; Object.keys(r).forEach(function(k){ if (k !== "id") d[k] = r[k]; }); return d; }
+  function runPut(r){ return state.db ? state.db.doc("runs/" + r.id).set(runDoc(r)) : Promise.resolve(); }
+  function runLocal(r){
+    var i = -1; talk.runs.forEach(function(x, n){ if (x.id === r.id) i = n; });
+    if (i < 0) talk.runs.push(r); else talk.runs[i] = r;
+    renderQueue();
+  }
+  function fireRun(r){
+    var text = "RUN " + r.id + "\nFrom " + CONFIG.ownerName + "'s Daily Desk.\n\n" + r.brief + "\n\nWhen you finish, or cannot go on, record the result in the desk under runs/" + r.id + " as your standing instructions say.";
+    r.status = "sending"; r.startedAt = new Date().toISOString(); runLocal(r);
+    return runPut(r).then(function(){
+      return live.mcp.callTool(CCR, "fire_trigger", { trigger_id: r.worker, text: text });
     }).then(function(){
-      doc.status = "sent"; if (state.db) state.db.doc("runs/" + id).set(doc).catch(function(){});
-      return "Sent to " + a.worker.project + ".";
+      r.status = "sent"; runLocal(r); runPut(r).catch(function(){});
+      return "Sent to " + r.project + ".";
     }, function(e){
-      doc.status = "failed"; doc.summary = "The desk could not start this project's worker (" + String((e && e.code) || "error") + ").";
-      if (state.db) state.db.doc("runs/" + id).set(doc).catch(function(){});
-      throw new Error(a.worker.project + " could not be started.");
+      r.status = "failed"; r.summary = "The desk could not start this project's worker (" + String((e && e.code) || "error") + ").";
+      runLocal(r); runPut(r).catch(function(){});
+      throw new Error(r.project + " could not be started.");
     });
+  }
+  function doDispatch(a){
+    var r = { id: runId(), project: a.worker.project, worker: a.worker.id, title: String(a.title || "").slice(0, 80), brief: String(a.brief || "").slice(0, 1500), status: "queued",
+              sentAt: new Date().toISOString(), startedAt: "", doneAt: "", summary: "", note: "", link: "", cleared: false };
+    var ahead = talk.runs.some(function(x){ return x.project === r.project && !x.cleared && (runActive(x) || x.status === "queued"); });
+    if (!ahead) return fireRun(r);
+    runLocal(r);
+    return runPut(r).then(function(){ return "Queued for " + r.project + ". It starts when the work ahead of it reports back."; },
+                          function(){ throw new Error("That did not save to the queue."); });
   }
   function doTodo(a){
     var mine = trMine(); if (!mine || !live.mcp) return Promise.reject(new Error("Your to-do list is not reachable right now."));
@@ -5610,25 +5740,10 @@ function deskMain(){
     renderTalk();
   }
 
-  function runLine(r){
-    var li = el("li", "run s-" + r.status), w = el("div");
-    w.appendChild(el("b", "", r.title || "Work for " + r.project));
-    var when = r.doneAt || r.sentAt, at = when ? new Date(when) : null;
-    w.appendChild(el("small", "", (r.status === "done" ? "Done by " : r.status === "blocked" ? "Stopped in " : r.status === "failed" ? "Not started: " : "Working in ") + r.project +
-      (at && !isNaN(at) ? ", " + (daysBetween(at, new Date()) === 0 ? clock(at) : shortDay(at)) : "") + (r.summary ? ". " + String(r.summary).slice(0, 240) : "")));
-    li.appendChild(w);
-    if (safeUrl(r.link)) li.appendChild(link("Open", safeUrl(r.link), "btn line"));
-    if (r.status !== "sent" && r.status !== "sending" && state.db){
-      var x = el("button", "btn line", "Clear"); x.type = "button";
-      x.addEventListener("click", function(){ var d = {}; Object.keys(r).forEach(function(k){ if (k !== "id") d[k] = r[k]; }); d.cleared = true; state.db.doc("runs/" + r.id).set(d).then(function(){ r.cleared = true; renderTalk(); }, function(){}); });
-      li.appendChild(x);
-    }
-    return li;
-  }
   function renderTalk(){
     var box = $("talk"); if (!box) return;
     var hadFocus = document.activeElement && document.activeElement.id === "talk-in", val = $("talk-in") ? $("talk-in").value : "";
-    clear(box); box.hidden = !live.sample && !talk.runs.length; if (box.hidden) return;
+    clear(box); box.hidden = !live.sample; if (box.hidden) return;
     var bar = el("form", "talk-bar");
     if (talk.dict && !talk.micOff){
       var mic = el("button", "talk-mic" + (talk.listening ? " on" : "")); mic.type = "button"; mic.appendChild(ico(talk.listening ? "stop" : "mic"));
@@ -5693,25 +5808,206 @@ function deskMain(){
       box.appendChild(card);
     }
     if (talk.workersErr && talk.turns.length) box.appendChild(el("p", "fine", talk.workersErr));
-    var runs = talk.runs.filter(function(r){ return !r.cleared && (Date.now() - +new Date(r.sentAt || 0) < 7 * 86400000); }).sort(function(a, b){ return String(b.sentAt).localeCompare(String(a.sentAt)); }).slice(0, 6);
-    if (runs.length){
-      var ul = el("ul", "runs"); ul.setAttribute("aria-label", "Work handed to your projects");
-      runs.forEach(function(r){ ul.appendChild(runLine(r)); });
-      box.appendChild(ul);
-    }
   }
   function talkRuns(docs){
     talk.runs = (docs || []).filter(function(d){ return d && /^r[a-z0-9]{6,20}$/.test(d.id) && typeof d.project === "string"; }).map(function(d){
       return { id: d.id, project: String(d.project).slice(0, 80), worker: String(d.worker || ""), title: String(d.title || "").slice(0, 80), brief: String(d.brief || ""),
-               status: ["sending", "sent", "done", "blocked", "failed"].indexOf(d.status) > -1 ? d.status : "sent", sentAt: String(d.sentAt || ""), doneAt: String(d.doneAt || ""),
-               summary: String(d.summary || "").slice(0, 400), link: String(d.link || ""), cleared: d.cleared === true };
+               status: ["queued", "sending", "sent", "working", "done", "blocked", "failed"].indexOf(d.status) > -1 ? d.status : "sent", sentAt: String(d.sentAt || ""),
+               startedAt: String(d.startedAt || ""), doneAt: String(d.doneAt || ""),
+               summary: String(d.summary || "").slice(0, 400), note: String(d.note || "").slice(0, 200), link: String(d.link || ""), cleared: d.cleared === true };
     });
-    renderTalk();
+    que.loaded = true; renderQueue(); queuePump();
   }
   window.claude.use("dictation").then(function(d){ if (d && typeof d.start === "function") wireDictation(d); }, function(){});
   window.claude.use("tts").then(function(t){ if (t && typeof t.speak === "function"){ talk.tts = t; renderTalk(); } }, function(){});
   setTimeout(function(){ renderTalk(); talkWorkers(false); }, 3000);
 
+  /* ---------- the queue: what your projects are working on ----------
+     One board for work handed to projects, in three groups: back to you (finished, stopped, or gone
+     quiet), running, and queued. It shows as a tile on Overview and as its own page. The Queue page
+     also has a form for handing work off directly, without going through the talk bar.
+     A queued brief starts when the work ahead of it in the same project reports back, and only while
+     a desk is open. Every brief here was sent by the person's own press of a button. */
+  var que = { loaded: false, firing: {}, open: {}, formSig: "", busy: false, said: "" };
+
+  function queKind(r){
+    var age = Date.now() - +new Date(r.startedAt || r.sentAt || 0);
+    if (r.status === "queued") return age < Q_OLD ? "queued" : "back";
+    if (r.status === "sending" || r.status === "sent" || r.status === "working") return runActive(r) ? "running" : "back";
+    return "back";
+  }
+  function queNeeds(r){ return r.status !== "done"; }   /* in "back to you": anything but a clean finish needs a decision */
+  function queGroups(){
+    var g = { back: [], running: [], queued: [] };
+    talk.runs.forEach(function(r){
+      if (r.cleared || Date.now() - +new Date(r.sentAt || 0) > 14 * 86400000) return;
+      g[queKind(r)].push(r);
+    });
+    g.back.sort(function(a, b){ return (queNeeds(b) - queNeeds(a)) || String(b.doneAt || b.sentAt).localeCompare(String(a.doneAt || a.sentAt)); });
+    g.running.sort(function(a, b){ return String(a.startedAt || a.sentAt).localeCompare(String(b.startedAt || b.sentAt)); });
+    g.queued.sort(function(a, b){ return String(a.sentAt).localeCompare(String(b.sentAt)); });
+    return g;
+  }
+  function queAgo(iso){
+    var at = iso ? new Date(iso) : null; if (!at || isNaN(at)) return "";
+    var m = Math.max(0, Math.round((Date.now() - +at) / 60000));
+    return m < 1 ? "just now" : m < 60 ? m + " min" : m < 1440 ? Math.round(m / 60) + " hr" : shortDay(at);
+  }
+  function queLine(r){
+    var k = queKind(r), p = r.project;
+    if (k === "queued") return "Queued for " + p + ", waiting " + queAgo(r.sentAt);
+    if (k === "running") return (r.status === "sending" ? "Starting in " : "Running in ") + p + ", " + queAgo(r.startedAt || r.sentAt) + (r.note ? ". " + r.note : "");
+    if (r.status === "done") return "Back from " + p + (r.doneAt ? ", " + queAgo(r.doneAt) : "") + (r.summary ? ". " + r.summary : "");
+    if (r.status === "blocked") return p + " stopped and needs you" + (r.summary ? ". " + r.summary : ".");
+    if (r.status === "failed") return "Not started in " + p + (r.summary ? ". " + r.summary : ".");
+    if (r.status === "queued") return "Queued for " + p + " more than a day ago. Start it or remove it.";
+    return "No word back from " + p + " since " + queAgo(r.startedAt || r.sentAt) + ". Open the project to check on it.";
+  }
+  function queClear(r){ r.cleared = true; runLocal(r); runPut(r).catch(function(){}); }
+  function queAgain(r){
+    var w = talk.workers.filter(function(x){ return x.id === r.worker; })[0];
+    if (!w){ toast({ text: r.project + " has no worker on this account now.", tone: "warn" }); return; }
+    doDispatch({ worker: w, title: r.title, brief: r.brief }).then(function(m){ queClear(r); toast({ text: m }); }, function(e){ toast({ text: e.message, tone: "warn" }); });
+  }
+  function queStart(r){
+    if (que.firing[r.id]) return;
+    que.firing[r.id] = 1;
+    fireRun(r).then(function(m){ toast({ text: m }); }, function(e){ toast({ text: e.message, tone: "warn" }); }).then(function(){ delete que.firing[r.id]; });
+  }
+  function queBtn(label, cls, run){ var b = el("button", cls, label); b.type = "button"; b.addEventListener("click", function(ev){ ev.stopPropagation(); run(); }); return b; }
+  function queRow(r, full){
+    var k = queKind(r), tone = k === "back" ? (r.status === "done" ? "done" : "need") : k;
+    var li = el("li", "qrow q-" + tone + (full && que.open[r.id] ? " open" : "")), top = el("div", "qtop");
+    if (full){
+      var c = el("button", "fold-b"); c.type = "button"; c.appendChild(ico("right"));
+      c.setAttribute("aria-expanded", que.open[r.id] ? "true" : "false"); c.setAttribute("aria-label", (que.open[r.id] ? "Hide" : "Show") + " the brief for " + (r.title || r.project));
+      c.addEventListener("click", function(){ que.open[r.id] = !que.open[r.id]; renderQueue(); });
+      top.appendChild(c);
+    } else top.appendChild(el("i", "qdot"));
+    var w = el("div", "qtext");
+    w.appendChild(el("b", "", r.title || "Work for " + r.project));
+    w.appendChild(el("small", "", queLine(r)));
+    top.appendChild(w);
+    if (safeUrl(r.link)) top.appendChild(link("Open", safeUrl(r.link), "btn line"));
+    if (full && state.db){
+      if (k === "queued" || (k === "back" && r.status === "queued")) top.appendChild(queBtn("Start now", "btn line", function(){ queStart(r); }));
+      else if (k === "back" && r.status !== "done") top.appendChild(queBtn("Send again", "btn line", function(){ queAgain(r); }));
+      if (k !== "running") top.appendChild(queBtn(k === "queued" ? "Remove" : "Clear", "btn line", function(){ queClear(r); }));
+    }
+    li.appendChild(top);
+    if (full && que.open[r.id]){
+      var d = el("div", "qbrief");
+      d.appendChild(el("span", "plan-k", "The brief you sent"));
+      d.appendChild(el("p", "", r.brief || "No brief was kept for this one."));
+      li.appendChild(d);
+    }
+    return li;
+  }
+  var QG = [["back", "Back to you", "Nothing is waiting on you."], ["running", "Running", "Nothing is running."], ["queued", "Queued", "Nothing is queued."]];
+
+  function renderQueueTile(g){
+    var box = $("queue-tile"); if (!box) return;
+    clear(box);
+    var n = g.back.length + g.running.length + g.queued.length;
+    var head = el("header"), h = el("h2", "", "Queue"); head.appendChild(h);
+    var go = queBtn("Open queue", "btn line", function(){ showPage("queue"); }); head.appendChild(go);
+    box.appendChild(head);
+    var st = el("div", "qstats");
+    QG.forEach(function(q){
+      var d = el("div", "q-" + q[0] + (g[q[0]].length ? " has" : ""));
+      d.appendChild(el("b", "", g[q[0]].length)); d.appendChild(el("span", "", q[1].toLowerCase())); st.appendChild(d);
+    });
+    box.appendChild(st);
+    if (!n){
+      box.appendChild(el("p", "fine", talk.workers.length ? "Nothing is running. Work you hand to a project shows here while it runs and when it comes back."
+        : "Work you hand to a project shows here while it runs and when it comes back."));
+      return;
+    }
+    var ul = el("ul", "qlist"), rows = g.back.concat(g.running, g.queued);
+    rows.slice(0, 4).forEach(function(r){ ul.appendChild(queRow(r, false)); });
+    box.appendChild(ul);
+    if (rows.length > 4) box.appendChild(el("p", "fine", (rows.length - 4) + " more on the Queue page."));
+  }
+  function renderQueueBoard(g){
+    var box = $("queue-board"); if (!box) return;
+    clear(box);
+    QG.forEach(function(q){
+      var sec = el("section", "qg q-" + q[0]), h = el("h2", "", q[1]); h.appendChild(el("em", "", g[q[0]].length)); sec.appendChild(h);
+      if (!g[q[0]].length) sec.appendChild(el("p", "fine", que.loaded || !state.db ? q[2] : "Loading"));
+      else { var ul = el("ul", "qlist"); g[q[0]].forEach(function(r){ ul.appendChild(queRow(r, true)); }); sec.appendChild(ul); }
+      box.appendChild(sec);
+    });
+    box.appendChild(el("p", "fine", "A queued brief starts when the work ahead of it in the same project reports back, while your desk is open. Projects draft and prepare. They never send, post or spend."));
+  }
+  /* hand work off directly: the person writes the brief and presses the button */
+  function renderQueueForm(){
+    var box = $("queue-new"); if (!box) return;
+    var sig = talk.workers.map(function(w){ return w.id; }).join("|") + "/" + talk.workersErr + "/" + (live.mcp ? 1 : 0);
+    if (sig === que.formSig && box.firstChild) return;
+    var keep = { t: $("q-title") ? $("q-title").value : "", b: $("q-brief") ? $("q-brief").value : "", p: $("q-proj") ? $("q-proj").value : "" };
+    que.formSig = sig; clear(box);
+    var head = el("header"); head.appendChild(el("h2", "", "Hand off work")); box.appendChild(head);
+    if (!talk.workers.length){
+      box.appendChild(el("p", "fine", talk.workersErr || "No project on your Claude account has a Daily Desk worker yet. Open a chat inside the project and ask it to create a Daily Desk worker, following Workers in SETUP.md."));
+      return;
+    }
+    var f = el("form", "qform");
+    var sel = el("select"); sel.id = "q-proj"; sel.setAttribute("aria-label", "Project");
+    talk.workers.forEach(function(w){ var o = el("option", "", w.project); o.value = w.id; sel.appendChild(o); });
+    if (keep.p) sel.value = keep.p;
+    var ti = el("input"); ti.type = "text"; ti.id = "q-title"; ti.maxLength = 80; ti.placeholder = "A short name for this work"; ti.setAttribute("aria-label", "Name"); ti.value = keep.t;
+    var ta = el("textarea"); ta.id = "q-brief"; ta.rows = 4; ta.maxLength = 1500; ta.placeholder = "What should the project do, and what should come back to you?"; ta.setAttribute("aria-label", "Brief"); ta.value = keep.b;
+    var warn = el("small", "warn"); warn.id = "q-warn"; warn.hidden = true; warn.textContent = "This brief mentions something that looks private. Check it before you send it.";
+    ta.addEventListener("input", function(){ warn.hidden = !(ta.value.trim() && privateWords(ta.value)); });
+    var go = el("button", "btn main", "Hand off"); go.type = "submit";
+    var r1 = el("div", "qform-r"); r1.appendChild(sel); r1.appendChild(ti);
+    var r2 = el("div", "qform-r end"); r2.appendChild(warn); r2.appendChild(go);
+    f.appendChild(r1); f.appendChild(ta); f.appendChild(r2);
+    f.addEventListener("submit", function(ev){
+      ev.preventDefault();
+      var w = talk.workers.filter(function(x){ return x.id === sel.value; })[0], brief = ta.value.trim(), title = ti.value.trim();
+      if (!w || que.busy) return;
+      if (brief.length < 10){ toast({ text: "Write a sentence or two about what you want back.", tone: "warn" }); ta.focus(); return; }
+      que.busy = true; go.disabled = true;
+      doDispatch({ worker: w, title: title || brief.split(/[.\n]/)[0].slice(0, 80), brief: brief }).then(function(m){
+        ti.value = ""; ta.value = ""; warn.hidden = true; toast({ text: m });
+      }, function(e){ toast({ text: e.message, tone: "warn" }); }).then(function(){ que.busy = false; go.disabled = false; });
+    });
+    box.appendChild(f);
+  }
+  function renderQueue(){
+    var g = queGroups(), needs = g.back.filter(queNeeds).length, n = g.back.length + g.running.length + g.queued.length;
+    renderQueueTile(g); renderQueueBoard(g); renderQueueForm();
+    setCount("n-queue", n || "", needs > 0);
+  }
+  /* start the next queued brief for any project that has nothing running */
+  function queuePump(){
+    if (!live.mcp || !state.db || !que.loaded) return;
+    var first = {};
+    talk.runs.filter(function(r){ return !r.cleared && queKind(r) === "queued"; })
+      .sort(function(a, b){ return String(a.sentAt).localeCompare(String(b.sentAt)); })
+      .forEach(function(r){ if (!first[r.project]) first[r.project] = r; });
+    Object.keys(first).forEach(function(p){
+      var r = first[p];
+      if (que.firing[r.id] || talk.runs.some(function(x){ return x.project === p && !x.cleared && x.id !== r.id && runActive(x); })) return;
+      que.firing[r.id] = 1;
+      /* read it again first: another open desk window may have started it already */
+      state.db.doc("runs/" + r.id).get().then(function(snap){
+        var d = snap && snap.exists ? snap.data() : null;
+        if (!d || d.status !== "queued" || d.cleared === true) return;
+        return fireRun(r).then(function(){}, function(){});
+      }, function(){}).then(function(){ delete que.firing[r.id]; });
+    });
+  }
+  (function(){
+    var t = $("queue-tile");
+    if (t) t.addEventListener("click", function(ev){
+      if (arr.on || (ev.target.closest && ev.target.closest("button, a"))) return;
+      showPage("queue");
+    });
+  })();
+  setInterval(function(){ renderQueue(); queuePump(); }, 30000);
+  setTimeout(renderQueue, 0);
   /* ---------- updates: the dashboard says which desk version is current ----------
      The desk never changes its own code. When a newer version exists, "Update now" starts the
      person's own updater task (a scheduled task named "Daily Desk updater"), and that Claude
@@ -5866,7 +6162,7 @@ function deskMain(){
    One file serves everyone. Each person's settings live in their own desk's storage
    (desk/config), never in this file. The first time a desk opens with no settings,
    it asks for them; the person's Claude can also write them while setting the desk up. */
-var DESK_VERSION = "1.3.0";
+var DESK_VERSION = "1.4.0";
 var DESK_REPO = "https://github.com/BeyondHealing417/daily-desk";
 var CONFIG_DEFAULTS = {
   ownerName: "", first: "",
