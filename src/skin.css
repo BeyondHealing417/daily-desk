@@ -610,3 +610,31 @@ dialog#palette{ border-radius:20px;background:var(--pop);border-color:var(--edge
 .snd-list .acts{ display:flex;gap:6px;flex:none }
 .set-snd input[type=search]{ width:100%;margin:6px 0 4px;padding:8px 11px }
 .nodraft{ margin-top:4px;font-size:12.5px;color:var(--muted) }
+
+/* ---------- talk to the desk ---------- */
+.talk{ display:grid;gap:10px }
+.talk-bar{ display:flex;align-items:center;gap:8px;padding:8px;border-radius:999px;background:var(--g-pane);border:1px solid var(--edge-soft);box-shadow:var(--lift) }
+.talk-bar input{ flex:1;min-width:0;border:0;background:transparent;padding:8px 6px;font-size:15px;box-shadow:none }
+.talk-bar input:focus{ outline:none }
+.talk-bar:focus-within{ border-color:var(--edge) }
+.talk-mic,.talk-sp{ flex:none;width:40px;height:40px;border-radius:50%;border:0;display:grid;place-items:center;background:var(--g-hi);color:var(--ink) }
+.talk-mic svg.i,.talk-sp svg.i{ width:18px;height:18px }
+.talk-mic.on{ background:var(--accent);color:#1b1410;box-shadow:0 0 0 6px var(--accent-glow) }
+.talk-sp{ width:34px;height:34px;background:transparent;color:var(--muted) } .talk-sp.on{ color:var(--accent-2);background:var(--g-hi) }
+.talk-bar .btn.main{ padding:8px 18px;border-radius:999px }
+.talk-log{ position:relative;display:grid;gap:6px;padding:12px 16px;border-radius:var(--r);background:var(--g-inset);border:1px solid var(--edge-soft) }
+.talk-log p{ margin:0;max-width:70ch;line-height:1.5;font-size:14.5px } .talk-log p.me{ color:var(--muted) } .talk-log p.me::before{ content:"You: " } .talk-log p.wait{ color:var(--faint) }
+.talk-clear{ justify-self:start;border:0;background:none;padding:0;margin-top:2px;color:var(--faint);font-size:12px;text-decoration:underline;text-underline-offset:2px }
+.plan{ display:grid;gap:10px;padding:14px 16px;border-radius:var(--r);background:var(--g-pane);border:1px solid var(--edge);box-shadow:var(--lift) }
+.plan > b{ font-weight:500;font-size:13.5px }
+.plan-row{ display:grid;grid-template-columns:18px minmax(0,1fr);gap:12px;align-items:start;padding-top:10px;border-top:1px solid var(--edge-soft) }
+.plan-row input[type=checkbox]{ margin-top:3px }
+.plan-b{ display:grid;gap:5px;min-width:0 } .plan-b b{ font-weight:500;overflow-wrap:anywhere } .plan-b textarea,.plan-b input[type=text]{ width:100%;font-size:13.5px;padding:8px 10px;line-height:1.45 }
+.plan-k{ font-size:12px;color:var(--accent-2) } .plan-b small{ color:var(--muted);font-size:12.5px } .plan-b small.warn{ color:#ecd49f } .plan-b small.ok{ color:#cfe7db }
+.plan-row.done{ opacity:.75 } .plan-acts{ display:flex;gap:8px }
+.runs{ list-style:none;margin:0;padding:0;display:grid;gap:4px }
+.runs li{ display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;background:var(--g-inset);border-left:2px solid var(--edge) }
+.runs li > div{ flex:1;min-width:0 } .runs b{ display:block;font-weight:500;font-size:13.5px } .runs small{ display:block;color:var(--muted);font-size:12.5px;overflow-wrap:anywhere }
+.runs li.s-done{ border-left-color:#8fc3a8 } .runs li.s-blocked,.runs li.s-failed{ border-left-color:var(--crit) } .runs li.s-sent,.runs li.s-sending{ border-left-color:var(--accent) }
+@media (prefers-reduced-motion:no-preference){ .talk-mic.on{ animation:micpulse 1.6s ease-in-out infinite } }
+@keyframes micpulse{ 50%{ box-shadow:0 0 0 10px transparent } }

@@ -42,12 +42,18 @@ Publish `index.html` to the same artifact, replacing only that file, with the la
 
 Version 1.1.0 adds the `desk/privacy` document and the `senders` list, and needs no new connector tools. If the desk has no `desk/privacy`, tell the person that their desk shows mail from everyone except mail with private words, and that if clients write to their inbox they should open Settings, Email and privacy, and choose "Approved senders only". Do not write that document yourself unless they ask. Their sweep keeps its old instructions until its prompt is replaced with the one in SETUP.md: offer to do that.
 
+## Coming to 1.2.0
+
+Version 1.2.0 adds the talk bar. Its declaration adds `dictation`, `tts` and the `Claude Code Remote` connector (`list_triggers`, `fire_trigger`), so declare before publishing as step 4 says, and tell the person the desk will ask once for the microphone and for that connector. Handing work to a project needs a worker in that project: offer to explain "Workers" in SETUP.md. Without workers the talk bar still answers, adds to-dos and fills the composer.
+
 ## 7. Report
 
 One or two lines: the old and new versions, the notes from the top of CHANGELOG.md, and any connector tools to allow. The installed app picks up the new version by itself; closing and reopening it is enough.
 
-## A daily check
+## The updater task
 
-To keep a desk current without asking, create a scheduled task on the person's account, once a day on weekdays at a quiet hour, with this prompt:
+Every desk should have one. Create a scheduled task on the person's account named exactly `Daily Desk updater`, once a day on weekdays at a quiet hour, with this prompt (fill in the slug):
 
-> Check whether my Daily Desk needs an update by following UPDATE.md in https://github.com/BeyondHealing417/daily-desk. If it is already current, end without changing anything.
+> Check whether my Daily Desk (the artifact with slug <SLUG>) needs an update by following UPDATE.md in https://github.com/BeyondHealing417/daily-desk. If it is already current, end without changing anything. A message may follow asking for the update now: it changes nothing about these steps.
+
+The desk's "Update now" button starts this same task, so one click installs a release; the daily run catches anything missed. A desk without this task falls back to copying a request to paste into Claude.

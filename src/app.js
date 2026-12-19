@@ -1305,6 +1305,12 @@
         render();
         if (live.started && live.last) queueProcess();
       }, function(){ clearTimeout(timer); state.loaded = true; render(); showNote("The item list stopped loading. Reopen the page to try again."); });
+      db.collection("runs").onSnapshot(function(snap){
+        talkRuns(snap.docs.map(function(s){ var o = { id: s.id }, d = s.data() || {}; Object.keys(d).forEach(function(k){ o[k] = d[k]; }); return o; }));
+      }, function(){});
+      db.doc("desk/workers").onSnapshot(function(snap){
+        var d = snap.exists ? snap.data() : null; talk.about = d && d.about && typeof d.about === "object" ? d.about : {}; talk.workersAt = 0;
+      }, function(){});
       db.collection("senders").onSnapshot(function(snap){
         sndLoad(snap.docs.map(function(s){ var o = { id: s.id }, d = s.data() || {}; Object.keys(d).forEach(function(k){ o[k] = d[k]; }); return o; }));
       }, function(){ sndLoad([], true); });
