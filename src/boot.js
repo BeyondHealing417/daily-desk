@@ -13,7 +13,7 @@ var CONFIG_DEFAULTS = {
   eosSheet: { id: "", rocksRange: "Q4 Rocks!A13:D30", ownerMatch: "" },
   todo: { server: "Connectbeyondhealing MCP", mineMatch: "" },
   team: ["Bridger", "Jen", "Ryan", "Talita", "Caleb"],
-  writingRules: "Never use dashes as punctuation."
+  writingRules: ""
 };
 var CONFIG = null;
 /* a plain word, or several joined by |, matched without regard to case */
